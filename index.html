@@ -559,7 +559,25 @@
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Select Date</label>
           <select id="md-date" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none"></select>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+
+        <!-- Entry Mode Toggle: Individual Trades vs Day Total Mode -->
+        <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-850 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button type="button" id="md-mode-trades" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm">
+            Individual Trades
+          </button>
+          <button type="button" id="md-mode-total" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+            Day Total Mode
+          </button>
+        </div>
+
+        <!-- Single Day Total Input (visible in Day Total Mode) -->
+        <div id="md-day-total-wrap" class="hidden">
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Final Day Gross P&amp;L <span class="text-[10px]">(before brokerage &amp; taxes)</span></label>
+          <input type="number" step="any" id="md-day-total" placeholder="e.g. 1250 or -650" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2.5 text-sm font-semibold tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <p class="mt-1 text-[10px] text-slate-400 dark:text-slate-500">Enter your actual trade count in <strong>No. of Trades</strong> below for accurate brokerage calculation.</p>
+        </div>
+
+        <div id="md-trades-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">1st Trade P&amp;L</label>
             <input type="number" step="any" id="md-t1" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
@@ -1002,6 +1020,7 @@
       let currentFilter = 'all';
       let showWeekends = true;
       let dismissedBackupBanner = false;
+      let dayModalMode = 'trades'; // 'trades' | 'total'
       let chartsExpanded = window.innerWidth >= 768;
       let confirmClearDayTimer = null;
       let confirmResetAllTimer = null;
@@ -2376,6 +2395,43 @@
         }
       });
 
+      function setDayModalMode(mode) {
+        dayModalMode = mode === 'total' ? 'total' : 'trades';
+        const isTotal = dayModalMode === 'total';
+        const tradesGrid = document.getElementById('md-trades-grid');
+        const totalWrap = document.getElementById('md-day-total-wrap');
+        const btnTrades = document.getElementById('md-mode-trades');
+        const btnTotal = document.getElementById('md-mode-total');
+
+        if (tradesGrid) tradesGrid.classList.toggle('hidden', isTotal);
+        if (totalWrap) totalWrap.classList.toggle('hidden', !isTotal);
+
+        const activeCls = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm';
+        const inactiveCls = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+        if (btnTrades) btnTrades.className = isTotal ? inactiveCls : activeCls;
+        if (btnTotal) btnTotal.className = isTotal ? activeCls : inactiveCls;
+      }
+
+      document.getElementById('md-mode-trades').addEventListener('click', () => {
+        if (dayModalMode === 'total') {
+          document.getElementById('md-t1').value = document.getElementById('md-day-total').value;
+        }
+        setDayModalMode('trades');
+        updateLiveDayPreview();
+      });
+
+      document.getElementById('md-mode-total').addEventListener('click', () => {
+        if (dayModalMode === 'trades') {
+          const vals = ['md-t1', 'md-t2', 'md-t3', 'md-t4'].map(id => document.getElementById(id).value);
+          const hasAny = vals.some(hasVal);
+          const sum = vals.reduce((acc, v) => acc + toNum(v), 0);
+          document.getElementById('md-day-total').value = hasAny ? String(Number(sum.toFixed(2))) : '';
+        }
+        setDayModalMode('total');
+        updateLiveDayPreview();
+        document.getElementById('md-day-total').focus();
+      });
+
       function populateDayModal(dayIdx) {
         const m = getActiveMonth();
         const d = m.days[dayIdx];
@@ -2386,6 +2442,9 @@
         document.getElementById('md-t2').value = d.t2;
         document.getElementById('md-t3').value = d.t3;
         document.getElementById('md-t4').value = d.t4;
+        const autoTotalMode = hasVal(d.t1) && !hasVal(d.t2) && !hasVal(d.t3) && !hasVal(d.t4) && hasVal(d.tradesOverride) && toNum(d.tradesOverride) > 1;
+        document.getElementById('md-day-total').value = autoTotalMode ? d.t1 : '';
+        setDayModalMode(autoTotalMode ? 'total' : 'trades');
         document.getElementById('md-trades').value = d.tradesOverride;
         document.getElementById('md-taxes').value = d.taxes;
         document.getElementById('md-after-rule').value = d.afterRuleBreak;
@@ -2405,11 +2464,12 @@
       }
 
       function updateLiveDayPreview() {
+        const isTotal = dayModalMode === 'total';
         const temp = {
-          t1: document.getElementById('md-t1').value,
-          t2: document.getElementById('md-t2').value,
-          t3: document.getElementById('md-t3').value,
-          t4: document.getElementById('md-t4').value,
+          t1: isTotal ? document.getElementById('md-day-total').value : document.getElementById('md-t1').value,
+          t2: isTotal ? '' : document.getElementById('md-t2').value,
+          t3: isTotal ? '' : document.getElementById('md-t3').value,
+          t4: isTotal ? '' : document.getElementById('md-t4').value,
           tradesOverride: document.getElementById('md-trades').value,
           taxes: document.getElementById('md-taxes').value
         };
@@ -2428,7 +2488,7 @@
       document.getElementById('md-date').addEventListener('change', (e) => {
         populateDayModal(parseInt(e.target.value, 10));
       });
-      ['md-t1', 'md-t2', 'md-t3', 'md-t4', 'md-trades', 'md-taxes'].forEach(id => {
+      ['md-day-total', 'md-t1', 'md-t2', 'md-t3', 'md-t4', 'md-trades', 'md-taxes'].forEach(id => {
         document.getElementById(id).addEventListener('input', updateLiveDayPreview);
       });
       document.getElementById('md-clear-day').addEventListener('click', (e) => {
@@ -2461,10 +2521,17 @@
         const idx = parseInt(document.getElementById('md-date').value, 10);
         const d = m.days[idx];
         if (!d) return;
-        d.t1 = document.getElementById('md-t1').value;
-        d.t2 = document.getElementById('md-t2').value;
-        d.t3 = document.getElementById('md-t3').value;
-        d.t4 = document.getElementById('md-t4').value;
+        if (dayModalMode === 'total') {
+          d.t1 = document.getElementById('md-day-total').value;
+          d.t2 = '';
+          d.t3 = '';
+          d.t4 = '';
+        } else {
+          d.t1 = document.getElementById('md-t1').value;
+          d.t2 = document.getElementById('md-t2').value;
+          d.t3 = document.getElementById('md-t3').value;
+          d.t4 = document.getElementById('md-t4').value;
+        }
         d.tradesOverride = document.getElementById('md-trades').value;
         d.taxes = document.getElementById('md-taxes').value;
         d.afterRuleBreak = document.getElementById('md-after-rule').value;
