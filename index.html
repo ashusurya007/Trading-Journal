@@ -130,7 +130,7 @@
       <!-- Empty-State Quick Actions (shown only when no trades/cash flows exist) -->
       <section id="home-empty-state" class="hidden bg-white dark:bg-slate-900 border border-dashed border-emerald-500/50 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="space-y-1">
-          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Welcome to your Trading Journal</h2>
+          <h2 id="home-empty-title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Welcome to your Trading Journal</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">No trades logged yet. Record your first trading day or add a deposit to unlock charts and analytics.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -193,6 +193,36 @@
           <button id="home-btn-see-months" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">See all &rarr;</button>
         </div>
         <div id="home-months-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- Personalized Trading Rules & Mindset Card -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">My Trading Rules</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Read before taking your first trade of the day</p>
+          </div>
+          <span id="rules-count-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 tabular-nums">10 rules</span>
+        </div>
+
+        <!-- Numbered Rules List -->
+        <ol id="trading-rules-list" class="space-y-2"></ol>
+
+        <!-- Add New Rule Form -->
+        <form id="form-add-rule" class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <input type="text" id="input-new-rule" maxlength="240" placeholder="Add a new trading rule..." class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <button type="submit" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition cursor-pointer shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add Rule
+          </button>
+        </form>
+
+        <!-- Motivational Reminders -->
+        <div class="rounded-xl bg-gradient-to-br from-slate-50 to-emerald-50/60 dark:from-slate-850 dark:to-emerald-950/30 border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-1.5 text-center">
+          <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Good things take time. With consistency, everything is possible.</p>
+          <p class="text-xs font-bold text-fuchsia-600 dark:text-fuchsia-400">&ldquo;Believe in yourself &mdash; You are a Good Trader.&rdquo;</p>
+          <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400">&ldquo;My JOB is not to make <span class="text-emerald-600 dark:text-emerald-400">Money</span> today, My JOB is to follow my <span class="text-emerald-600 dark:text-emerald-400">Rules</span> today.&rdquo;</p>
+        </div>
       </section>
     </main>
 
@@ -613,6 +643,10 @@
       </div>
       <form id="form-settings" class="p-4 space-y-4">
         <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Your Name <span class="text-[10px]">(shown in header &amp; greetings)</span></label>
+          <input type="text" maxlength="40" id="set-user-name" placeholder="e.g. Ashu" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Base Starting Capital (First Month)</label>
           <input type="number" step="any" id="set-base-capital" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
         </div>
@@ -815,6 +849,26 @@
     </div>
   </div>
 
+  <!-- MODAL: First-Time Welcome / Name Onboarding -->
+  <div id="modal-welcome" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-sm p-0 sm:p-3">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-sm safe-pb">
+      <div class="p-5 pb-3 text-center">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Welcome!</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">What should we call you? Your name stays private on this device.</p>
+      </div>
+      <form id="form-welcome" class="px-5 pb-5 space-y-3">
+        <input type="text" id="welcome-name-input" maxlength="40" placeholder="Enter your name..." autocomplete="given-name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3.5 py-2.5 text-sm text-center font-medium focus:ring-2 focus:ring-emerald-500 outline-none" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm active:scale-[0.99] transition cursor-pointer">Get Started</button>
+        <button type="button" id="btn-welcome-skip" class="w-full py-1.5 text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer transition">Skip for now</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-24 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 text-center sm:text-left z-[60] hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg transition-all"></div>
 
@@ -835,6 +889,26 @@
       const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const RULE_BREAK_PRESETS = ['Revenge Trading', 'FOMO', 'Cluttered Mind', 'Overtrading', 'Moved Stop Loss', 'Entered Early', 'Ignored Setup'];
+
+      const DEFAULT_TRADING_RULES = [
+        'Call + Put Writers > 3 cr.',
+        'Do only 3 Quality trades a day.',
+        'SL limit must be Rs 2000.',
+        'Always check Data Ratio first to decide whether it is a good trading day or not.',
+        'Before taking any entry, always keep in mind: Risk Management is the main factor for trading psychology.',
+        'Whatever hits first, SL limit or Profit limit, I should close the system.',
+        "Take a 5 mins break after booking any trade. Don't rush for entries. Always calculate your risk first. Protect your capital first.",
+        'Avoid Monthly Expiries.',
+        'Discipline and Consistency is the key to get success in trading.',
+        'Focus on the Process.'
+      ];
+
+      function createDefaultRules() {
+        return DEFAULT_TRADING_RULES.map((text, i) => ({
+          id: `rule_default_${i + 1}`,
+          text
+        }));
+      }
 
       function createMonthDays(year, monthIndex) {
         const numDays = new Date(year, monthIndex + 1, 0).getDate();
@@ -865,6 +939,7 @@
       function createDefaultState() {
         return {
           settings: {
+            userName: '',
             baseCapital: 15000,
             brokeragePerTrade: 20,
             currency: '₹',
@@ -875,8 +950,10 @@
             theme: 'dark'
           },
           meta: {
-            lastBackupAt: null
+            lastBackupAt: null,
+            onboardingDone: false
           },
+          rules: createDefaultRules(),
           activeMonthId: '2027-01',
           months: [
             { id: '2027-01', label: 'Jan 2027', year: 2027, monthIndex: 0, capitalOverride: '', cashFlows: [], days: createMonthDays(2027, 0) },
@@ -893,8 +970,10 @@
         Object.keys(def.settings).forEach(k => {
           if (parsed.settings[k] === undefined) parsed.settings[k] = def.settings[k];
         });
-        if (!parsed.meta || typeof parsed.meta !== 'object') parsed.meta = { lastBackupAt: null };
+        if (!parsed.meta || typeof parsed.meta !== 'object') parsed.meta = { lastBackupAt: null, onboardingDone: false };
         if (parsed.meta.lastBackupAt === undefined) parsed.meta.lastBackupAt = null;
+        if (parsed.meta.onboardingDone === undefined) parsed.meta.onboardingDone = false;
+        if (!Array.isArray(parsed.rules)) parsed.rules = createDefaultRules();
         parsed.months.forEach(m => {
           if (!Array.isArray(m.cashFlows)) m.cashFlows = [];
           if (m.capitalOverride === undefined) m.capitalOverride = '';
@@ -1191,6 +1270,7 @@
           const expectancy = tradingDays > 0 ? ((winRate / 100) * avgWin) - (lossRate * Math.abs(avgLoss)) : 0;
           const rulesTotal = rulesYes + rulesNo;
           const discTotal = discYes + discNo;
+
           // Algebraic sum of all chronologically preceding months + this month within the same Financial Year
           fyRunningNet[fy] = (fyRunningNet[fy] || 0) + sumNet;
           fyMonthCount[fy] = (fyMonthCount[fy] || 0) + 1;
@@ -1299,8 +1379,9 @@
           logoEl.classList.remove('hidden');
           fab.classList.add('hidden');
           fab.classList.remove('flex');
+          const userName = (state.settings.userName || '').trim();
           const titles = {
-            home: ['Trading Journal', 'Overview & Yearly P&L'],
+            home: [userName ? `${userName}'s Trading Journal` : 'Trading Journal', userName ? `Welcome back, ${userName}` : 'Overview & Yearly P&L'],
             months: ['Monthly P&L', 'Tap a month to view & log trades'],
             cashflow: ['Cash Flow', 'Deposits & profit withdrawals'],
             settings: ['Settings', 'Preferences, guardrails & backups']
@@ -1359,6 +1440,7 @@
 
         if (activeView === 'home') {
           renderHomeView(computed);
+          renderTradingRules();
         } else if (activeView === 'months') {
           renderMonthsView(computed);
         } else if (activeView === 'month-detail') {
@@ -1406,6 +1488,11 @@
       function renderHomeView(computed) {
         const emptyEl = document.getElementById('home-empty-state');
         if (emptyEl) emptyEl.classList.toggle('hidden', hasJournalData());
+        const emptyTitle = document.getElementById('home-empty-title');
+        if (emptyTitle) {
+          const userName = (state.settings.userName || '').trim();
+          emptyTitle.textContent = userName ? `Welcome, ${userName}!` : 'Welcome to your Trading Journal';
+        }
 
         const currentFY = resolveSelectedFY();
         populateFYSelect(document.getElementById('home-fy-select'), currentFY);
@@ -1512,6 +1599,52 @@
               y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } }
             }
           }
+        });
+      }
+
+      function renderTradingRules() {
+        const listEl = document.getElementById('trading-rules-list');
+        const badgeEl = document.getElementById('rules-count-badge');
+        if (!listEl) return;
+        const rules = Array.isArray(state.rules) ? state.rules : [];
+        if (badgeEl) badgeEl.textContent = `${rules.length} rule${rules.length === 1 ? '' : 's'}`;
+
+        if (rules.length === 0) {
+          listEl.innerHTML = `
+            <li class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+              <span>No rules added yet. Add your own below or restore the defaults.</span>
+              <button type="button" id="btn-restore-default-rules" class="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline cursor-pointer shrink-0 text-left">Restore default rules</button>
+            </li>`;
+          const restoreBtn = document.getElementById('btn-restore-default-rules');
+          if (restoreBtn) {
+            restoreBtn.addEventListener('click', () => {
+              state.rules = createDefaultRules();
+              saveState();
+              renderTradingRules();
+              showToast('Default trading rules restored');
+            });
+          }
+          return;
+        }
+
+        listEl.innerHTML = rules.map((r, idx) => `
+          <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 group">
+            <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">${idx + 1}</span>
+            <span class="flex-1 text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed min-w-0 break-words">${escapeHtml(r.text)}</span>
+            <button type="button" data-del-rule="${escapeHtml(r.id)}" class="p-1.5 -my-0.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer shrink-0" title="Delete rule">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </li>
+        `).join('');
+
+        listEl.querySelectorAll('[data-del-rule]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delRule;
+            state.rules = (state.rules || []).filter(x => x.id !== id);
+            saveState();
+            renderTradingRules();
+            showToast('Rule deleted');
+          });
         });
       }
 
@@ -2456,6 +2589,7 @@
       document.getElementById('btn-settings').addEventListener('click', () => {
         const m = getActiveMonth();
         document.getElementById('set-month-name').textContent = m.label;
+        document.getElementById('set-user-name').value = state.settings.userName || '';
         document.getElementById('set-base-capital').value = state.settings.baseCapital;
         document.getElementById('set-month-override').value = m.capitalOverride;
         document.getElementById('set-brokerage').value = state.settings.brokeragePerTrade;
@@ -2470,6 +2604,7 @@
       document.getElementById('form-settings').addEventListener('submit', (e) => {
         e.preventDefault();
         const m = getActiveMonth();
+        state.settings.userName = document.getElementById('set-user-name').value.trim();
         state.settings.baseCapital = toNum(document.getElementById('set-base-capital').value);
         m.capitalOverride = document.getElementById('set-month-override').value;
         state.settings.brokeragePerTrade = toNum(document.getElementById('set-brokerage').value);
@@ -2595,164 +2730,40 @@
         return lines.join('\n');
       }
 
-      // RFC-4180 CSV parser supporting quoted fields, escaped quotes, and CRLF/LF newlines
-      function parseCSV(text) {
+      // RFC-4180 compliant CSV row parser for Excel / Sheets exports
+      function parseCSVText(text) {
         const rows = [];
         let row = [];
         let field = '';
         let inQuotes = false;
-        const src = String(text || '').replace(/^\uFEFF/, ''); // strip UTF-8 BOM from Excel CSVs
-        for (let i = 0; i < src.length; i++) {
-          const ch = src[i];
-          const next = src[i + 1];
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
           if (inQuotes) {
-            if (ch === '"' && next === '"') {
-              field += '"';
-              i++;
-            } else if (ch === '"') {
-              inQuotes = false;
-            } else {
-              field += ch;
-            }
+            if (ch === '"' && next === '"') { field += '"'; i++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { field += ch; }
           } else {
-            if (ch === '"') {
-              inQuotes = true;
-            } else if (ch === ',') {
-              row.push(field);
-              field = '';
-            } else if (ch === '\r' && next === '\n') {
-              row.push(field);
-              rows.push(row);
-              row = [];
-              field = '';
-              i++;
-            } else if (ch === '\n' || ch === '\r') {
-              row.push(field);
-              rows.push(row);
-              row = [];
-              field = '';
-            } else {
-              field += ch;
-            }
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === ',') { row.push(field); field = ''; }
+            else if (ch === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; }
+            else if (ch === '\n' || ch === '\r') { row.push(field); rows.push(row); row = []; field = ''; }
+            else { field += ch; }
           }
         }
-        if (field.length > 0 || row.length > 0) {
-          row.push(field);
-          rows.push(row);
-        }
-        return rows.filter(r => r.some(cell => String(cell).trim() !== ''));
+        if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+        return rows.filter(r => r.some(c => c.trim() !== ''));
       }
 
-      // Parse DD-MM-YYYY or YYYY-MM-DD into ISO YYYY-MM-DD
-      function parseCsvDateToISO(raw) {
-        const s = String(raw || '').trim();
-        let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-        m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-        if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      // Accepts DD-MM-YYYY, DD/MM/YYYY, or YYYY-MM-DD and returns ISO YYYY-MM-DD
+      function parseImportDate(raw) {
+        const s = (raw || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        if (m) {
+          return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        }
         return null;
-      }
-
-      function importCSVText(text) {
-        const rows = parseCSV(text);
-        if (rows.length < 2) throw new Error('CSV has no data rows');
-
-        const headers = rows[0].map(h => h.trim().toLowerCase());
-        const col = (...names) => headers.findIndex(h => names.includes(h));
-
-        const idxDate = col('date');
-        if (idxDate === -1) throw new Error('Missing "Date" column');
-
-        const idxT1 = col('1st trade', 't1', 'trade 1');
-        const idxT2 = col('2nd trade', 't2', 'trade 2');
-        const idxT3 = col('3rd trade', 't3', 'trade 3');
-        const idxT4 = col('4th trade', 't4', 'trade 4');
-        const idxTrades = col('trades', 'no. of trades', 'trade count');
-        const idxTaxes = col('taxes', 'total taxes');
-        const idxAfter = col('after rule break', 'p&l after rule break');
-        const idxReason = col('rule break reason');
-        const idxRules = col('rules followed', 'rules');
-        const idxDisc = col('discipline followed', 'discipline');
-        const idxRemark = col('remark', 'note', 'notes');
-
-        const val = (r, i) => (i >= 0 && i < r.length ? String(r[i] ?? '').trim() : '');
-        const cleanNum = (v) => (v === '' || !Number.isFinite(parseFloat(v)) ? '' : v);
-        const cleanYN = (v) => {
-          const low = v.toLowerCase();
-          if (low === 'yes' || low === 'y') return 'Yes';
-          if (low === 'no' || low === 'n') return 'No';
-          return '';
-        };
-
-        let updatedCount = 0;
-        let lastMonthId = state.activeMonthId;
-
-        for (let rIdx = 1; rIdx < rows.length; rIdx++) {
-          const r = rows[rIdx];
-          const isoDate = parseCsvDateToISO(val(r, idxDate));
-          if (!isoDate) continue;
-
-          const year = parseInt(isoDate.slice(0, 4), 10);
-          const monthIndex = parseInt(isoDate.slice(5, 7), 10) - 1;
-          const monthId = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
-
-          let month = state.months.find(m => m.id === monthId);
-          if (!month) {
-            month = {
-              id: monthId,
-              label: `${MONTH_NAMES[monthIndex]} ${year}`,
-              year,
-              monthIndex,
-              capitalOverride: '',
-              cashFlows: [],
-              days: createMonthDays(year, monthIndex)
-            };
-            state.months.push(month);
-          }
-
-          const day = month.days.find(d => d.date === isoDate);
-          if (!day) continue;
-
-          const t1 = idxT1 >= 0 ? cleanNum(val(r, idxT1)) : day.t1;
-          const t2 = idxT2 >= 0 ? cleanNum(val(r, idxT2)) : day.t2;
-          const t3 = idxT3 >= 0 ? cleanNum(val(r, idxT3)) : day.t3;
-          const t4 = idxT4 >= 0 ? cleanNum(val(r, idxT4)) : day.t4;
-          const taxes = idxTaxes >= 0 ? cleanNum(val(r, idxTaxes)) : day.taxes;
-          const afterRuleBreak = idxAfter >= 0 ? cleanNum(val(r, idxAfter)) : day.afterRuleBreak;
-          const ruleBreakReason = idxReason >= 0 ? val(r, idxReason) : day.ruleBreakReason;
-          const rulesFollowed = idxRules >= 0 ? cleanYN(val(r, idxRules)) : day.rulesFollowed;
-          const disciplineFollowed = idxDisc >= 0 ? cleanYN(val(r, idxDisc)) : day.disciplineFollowed;
-          const remark = idxRemark >= 0 ? val(r, idxRemark) : day.remark;
-
-          let tradesOverride = day.tradesOverride;
-          if (idxTrades >= 0) {
-            const rawTrades = cleanNum(val(r, idxTrades));
-            const autoCount = [t1, t2, t3, t4].filter(hasVal).length;
-            tradesOverride = (rawTrades !== '' && parseInt(rawTrades, 10) !== autoCount && parseInt(rawTrades, 10) > 0)
-              ? String(parseInt(rawTrades, 10))
-              : '';
-          }
-
-          const hasAny = hasVal(t1) || hasVal(t2) || hasVal(t3) || hasVal(t4) ||
-            hasVal(tradesOverride) || hasVal(taxes) || hasVal(afterRuleBreak) ||
-            rulesFollowed !== '' || disciplineFollowed !== '' ||
-            ruleBreakReason !== '' || remark !== '';
-
-          if (!hasAny) continue;
-
-          Object.assign(day, {
-            t1, t2, t3, t4, tradesOverride, taxes, afterRuleBreak,
-            ruleBreakReason, rulesFollowed, disciplineFollowed, remark
-          });
-          updatedCount++;
-          lastMonthId = monthId;
-        }
-
-        if (updatedCount === 0) throw new Error('No trade rows found to import');
-        state.activeMonthId = lastMonthId;
-        saveState();
-        renderAll();
-        return updatedCount;
       }
 
       document.getElementById('btn-csv-month').addEventListener('click', () => {
@@ -2764,22 +2775,86 @@
         downloadFile('trading-journal-all-months.csv', monthsToCSV(state.months), 'text/csv');
         showToast('Exported all months CSV');
       });
+
       document.getElementById('input-csv-import').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const count = importCSVText(reader.result);
+            const rows = parseCSVText(String(reader.result || ''));
+            if (rows.length < 2) throw new Error('Empty CSV');
+            const headers = rows[0].map(h => h.trim().toLowerCase());
+            const col = (name) => headers.findIndex(h => h === name || h.includes(name));
+            const iDate = col('date');
+            if (iDate < 0) throw new Error('Missing Date column');
+            const iT1 = col('1st trade'), iT2 = col('2nd trade'), iT3 = col('3rd trade'), iT4 = col('4th trade');
+            const iTrades = headers.findIndex(h => h === 'trades');
+            const iTaxes = col('taxes');
+            const iAfter = col('after rule');
+            const iReason = col('rule break reason');
+            const iRules = col('rules followed');
+            const iDisc = col('discipline followed');
+            const iRemark = col('remark');
+
+            const getVal = (r, idx) => (idx >= 0 && r[idx] !== undefined ? r[idx].trim() : '');
+            let updatedCount = 0;
+
+            for (let rIdx = 1; rIdx < rows.length; rIdx++) {
+              const r = rows[rIdx];
+              const iso = parseImportDate(getVal(r, iDate));
+              if (!iso) continue;
+              const year = parseInt(iso.slice(0, 4), 10);
+              const monthIndex = parseInt(iso.slice(5, 7), 10) - 1;
+              const mId = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+              let monthObj = state.months.find(m => m.id === mId);
+              if (!monthObj) {
+                monthObj = { id: mId, label: `${MONTH_NAMES[monthIndex]} ${year}`, year, monthIndex, capitalOverride: '', cashFlows: [], days: createMonthDays(year, monthIndex) };
+                state.months.push(monthObj);
+              }
+              const dayObj = monthObj.days.find(d => d.date === iso);
+              if (!dayObj) continue;
+
+              const t1 = getVal(r, iT1), t2 = getVal(r, iT2), t3 = getVal(r, iT3), t4 = getVal(r, iT4);
+              const rawTrades = getVal(r, iTrades);
+              const taxes = getVal(r, iTaxes);
+              const afterRule = getVal(r, iAfter);
+              const reason = getVal(r, iReason);
+              const rules = getVal(r, iRules);
+              const disc = getVal(r, iDisc);
+              const remark = getVal(r, iRemark);
+
+              const autoCount = [t1, t2, t3, t4].filter(hasVal).length;
+              const parsedTrades = rawTrades !== '' ? Math.max(0, Math.round(toNum(rawTrades))) : 0;
+
+              dayObj.t1 = t1;
+              dayObj.t2 = t2;
+              dayObj.t3 = t3;
+              dayObj.t4 = t4;
+              dayObj.tradesOverride = (rawTrades !== '' && parsedTrades !== autoCount) ? String(parsedTrades) : '';
+              dayObj.taxes = (taxes !== '' && toNum(taxes) !== 0) ? taxes : '';
+              dayObj.afterRuleBreak = afterRule;
+              dayObj.ruleBreakReason = reason;
+              dayObj.rulesFollowed = (rules === 'Yes' || rules === 'No') ? rules : '';
+              dayObj.disciplineFollowed = (disc === 'Yes' || disc === 'No') ? disc : '';
+              dayObj.remark = remark;
+              updatedCount++;
+            }
+
+            if (updatedCount === 0) throw new Error('No valid dates found');
+            saveState();
+            renderAll();
             closeModal('modal-export');
-            showToast(`Imported ${count} trading day(s) from CSV`);
+            showToast(`Imported ${updatedCount} day(s) from CSV`);
           } catch (err) {
-            showToast(err.message || 'Invalid CSV file');
+            showToast('Could not import CSV — check file format');
+            console.warn('CSV import error:', err);
           }
         };
         reader.readAsText(file);
         e.target.value = '';
       });
+
       document.getElementById('btn-json-export').addEventListener('click', downloadJsonBackup);
       document.getElementById('input-json-import').addEventListener('change', (e) => {
         const file = e.target.files[0];
@@ -2828,7 +2903,6 @@
         const ctx = canvas.getContext('2d');
         const r = size * 0.22;
 
-        // Rounded dark slate-to-emerald backdrop
         ctx.beginPath();
         ctx.moveTo(r, 0);
         ctx.lineTo(size - r, 0);
@@ -2846,7 +2920,6 @@
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Subtle chart grid
         ctx.strokeStyle = 'rgba(255,255,255,0.08)';
         ctx.lineWidth = Math.max(1, size * 0.008);
         for (let i = 1; i <= 3; i++) {
@@ -2857,7 +2930,6 @@
           ctx.stroke();
         }
 
-        // Candlesticks
         const candles = [
           { x: 0.24, y: 0.56, h: 0.18, c: '#f43f5e' },
           { x: 0.41, y: 0.46, h: 0.22, c: '#10b981' },
@@ -2877,7 +2949,6 @@
           ctx.fillRect(cx - bw / 2, size * cd.y, bw, size * cd.h);
         });
 
-        // Upward trend line
         ctx.strokeStyle = '#6ee7b7';
         ctx.lineWidth = Math.max(3, size * 0.032);
         ctx.lineCap = 'round';
@@ -2889,7 +2960,6 @@
         ctx.lineTo(size * 0.82, size * 0.24);
         ctx.stroke();
 
-        // Arrow head
         ctx.beginPath();
         ctx.moveTo(size * 0.68, size * 0.24);
         ctx.lineTo(size * 0.82, size * 0.24);
@@ -3016,9 +3086,50 @@ self.addEventListener('fetch', (event) => {
         });
       }
 
+      // First-Time Welcome Modal Listeners
+      document.getElementById('form-welcome').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('welcome-name-input').value.trim();
+        state.settings.userName = name;
+        if (!state.meta) state.meta = {};
+        state.meta.onboardingDone = true;
+        saveState();
+        renderAll();
+        closeModal('modal-welcome');
+        if (name) showToast(`Welcome, ${name}!`);
+      });
+
+      document.getElementById('btn-welcome-skip').addEventListener('click', () => {
+        if (!state.meta) state.meta = {};
+        state.meta.onboardingDone = true;
+        saveState();
+        closeModal('modal-welcome');
+      });
+
+      // Add New Trading Rule Listener
+      document.getElementById('form-add-rule').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('input-new-rule');
+        const text = input.value.trim();
+        if (!text) return;
+        if (!Array.isArray(state.rules)) state.rules = [];
+        state.rules.push({
+          id: 'rule_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          text
+        });
+        input.value = '';
+        saveState();
+        renderTradingRules();
+        showToast('Trading rule added');
+      });
+
       // Single startup execution
       initPWA();
       renderAll();
+      if (!state.meta?.onboardingDone && !(state.settings.userName || '').trim()) {
+        openModal('modal-welcome');
+        setTimeout(() => document.getElementById('welcome-name-input')?.focus(), 120);
+      }
     })();
   </script>
 </body>
