@@ -792,6 +792,11 @@
           <span>Export All Months (CSV)</span>
           <span class="text-xs text-slate-400">.csv</span>
         </button>
+        <label class="w-full flex items-center justify-between p-3 rounded-xl border border-dashed border-indigo-500/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 text-sm font-medium text-indigo-600 dark:text-indigo-400 cursor-pointer transition">
+          <span>Import from Excel / CSV</span>
+          <input type="file" id="input-csv-import" accept=".csv,text/csv" class="hidden" />
+          <span class="text-xs">Choose .csv</span>
+        </label>
         <button id="btn-json-export" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer transition">
           <span>Download Full Backup (JSON)</span>
           <span class="text-xs text-slate-400">.json</span>
@@ -2590,6 +2595,166 @@
         return lines.join('\n');
       }
 
+      // RFC-4180 CSV parser supporting quoted fields, escaped quotes, and CRLF/LF newlines
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+        const src = String(text || '').replace(/^\uFEFF/, ''); // strip UTF-8 BOM from Excel CSVs
+        for (let i = 0; i < src.length; i++) {
+          const ch = src[i];
+          const next = src[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows.filter(r => r.some(cell => String(cell).trim() !== ''));
+      }
+
+      // Parse DD-MM-YYYY or YYYY-MM-DD into ISO YYYY-MM-DD
+      function parseCsvDateToISO(raw) {
+        const s = String(raw || '').trim();
+        let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        return null;
+      }
+
+      function importCSVText(text) {
+        const rows = parseCSV(text);
+        if (rows.length < 2) throw new Error('CSV has no data rows');
+
+        const headers = rows[0].map(h => h.trim().toLowerCase());
+        const col = (...names) => headers.findIndex(h => names.includes(h));
+
+        const idxDate = col('date');
+        if (idxDate === -1) throw new Error('Missing "Date" column');
+
+        const idxT1 = col('1st trade', 't1', 'trade 1');
+        const idxT2 = col('2nd trade', 't2', 'trade 2');
+        const idxT3 = col('3rd trade', 't3', 'trade 3');
+        const idxT4 = col('4th trade', 't4', 'trade 4');
+        const idxTrades = col('trades', 'no. of trades', 'trade count');
+        const idxTaxes = col('taxes', 'total taxes');
+        const idxAfter = col('after rule break', 'p&l after rule break');
+        const idxReason = col('rule break reason');
+        const idxRules = col('rules followed', 'rules');
+        const idxDisc = col('discipline followed', 'discipline');
+        const idxRemark = col('remark', 'note', 'notes');
+
+        const val = (r, i) => (i >= 0 && i < r.length ? String(r[i] ?? '').trim() : '');
+        const cleanNum = (v) => (v === '' || !Number.isFinite(parseFloat(v)) ? '' : v);
+        const cleanYN = (v) => {
+          const low = v.toLowerCase();
+          if (low === 'yes' || low === 'y') return 'Yes';
+          if (low === 'no' || low === 'n') return 'No';
+          return '';
+        };
+
+        let updatedCount = 0;
+        let lastMonthId = state.activeMonthId;
+
+        for (let rIdx = 1; rIdx < rows.length; rIdx++) {
+          const r = rows[rIdx];
+          const isoDate = parseCsvDateToISO(val(r, idxDate));
+          if (!isoDate) continue;
+
+          const year = parseInt(isoDate.slice(0, 4), 10);
+          const monthIndex = parseInt(isoDate.slice(5, 7), 10) - 1;
+          const monthId = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+
+          let month = state.months.find(m => m.id === monthId);
+          if (!month) {
+            month = {
+              id: monthId,
+              label: `${MONTH_NAMES[monthIndex]} ${year}`,
+              year,
+              monthIndex,
+              capitalOverride: '',
+              cashFlows: [],
+              days: createMonthDays(year, monthIndex)
+            };
+            state.months.push(month);
+          }
+
+          const day = month.days.find(d => d.date === isoDate);
+          if (!day) continue;
+
+          const t1 = idxT1 >= 0 ? cleanNum(val(r, idxT1)) : day.t1;
+          const t2 = idxT2 >= 0 ? cleanNum(val(r, idxT2)) : day.t2;
+          const t3 = idxT3 >= 0 ? cleanNum(val(r, idxT3)) : day.t3;
+          const t4 = idxT4 >= 0 ? cleanNum(val(r, idxT4)) : day.t4;
+          const taxes = idxTaxes >= 0 ? cleanNum(val(r, idxTaxes)) : day.taxes;
+          const afterRuleBreak = idxAfter >= 0 ? cleanNum(val(r, idxAfter)) : day.afterRuleBreak;
+          const ruleBreakReason = idxReason >= 0 ? val(r, idxReason) : day.ruleBreakReason;
+          const rulesFollowed = idxRules >= 0 ? cleanYN(val(r, idxRules)) : day.rulesFollowed;
+          const disciplineFollowed = idxDisc >= 0 ? cleanYN(val(r, idxDisc)) : day.disciplineFollowed;
+          const remark = idxRemark >= 0 ? val(r, idxRemark) : day.remark;
+
+          let tradesOverride = day.tradesOverride;
+          if (idxTrades >= 0) {
+            const rawTrades = cleanNum(val(r, idxTrades));
+            const autoCount = [t1, t2, t3, t4].filter(hasVal).length;
+            tradesOverride = (rawTrades !== '' && parseInt(rawTrades, 10) !== autoCount && parseInt(rawTrades, 10) > 0)
+              ? String(parseInt(rawTrades, 10))
+              : '';
+          }
+
+          const hasAny = hasVal(t1) || hasVal(t2) || hasVal(t3) || hasVal(t4) ||
+            hasVal(tradesOverride) || hasVal(taxes) || hasVal(afterRuleBreak) ||
+            rulesFollowed !== '' || disciplineFollowed !== '' ||
+            ruleBreakReason !== '' || remark !== '';
+
+          if (!hasAny) continue;
+
+          Object.assign(day, {
+            t1, t2, t3, t4, tradesOverride, taxes, afterRuleBreak,
+            ruleBreakReason, rulesFollowed, disciplineFollowed, remark
+          });
+          updatedCount++;
+          lastMonthId = monthId;
+        }
+
+        if (updatedCount === 0) throw new Error('No trade rows found to import');
+        state.activeMonthId = lastMonthId;
+        saveState();
+        renderAll();
+        return updatedCount;
+      }
+
       document.getElementById('btn-csv-month').addEventListener('click', () => {
         const m = getActiveMonth();
         downloadFile(`trading-journal-${m.id}.csv`, monthsToCSV([m]), 'text/csv');
@@ -2598,6 +2763,22 @@
       document.getElementById('btn-csv-all').addEventListener('click', () => {
         downloadFile('trading-journal-all-months.csv', monthsToCSV(state.months), 'text/csv');
         showToast('Exported all months CSV');
+      });
+      document.getElementById('input-csv-import').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const count = importCSVText(reader.result);
+            closeModal('modal-export');
+            showToast(`Imported ${count} trading day(s) from CSV`);
+          } catch (err) {
+            showToast(err.message || 'Invalid CSV file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
       });
       document.getElementById('btn-json-export').addEventListener('click', downloadJsonBackup);
       document.getElementById('input-json-import').addEventListener('change', (e) => {
