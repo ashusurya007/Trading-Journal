@@ -596,17 +596,21 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">No. of Trades <span class="text-[10px]">(auto if blank)</span></label>
             <input type="number" min="0" step="1" id="md-trades" placeholder="Auto" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Brokerage <span class="text-[10px]">(auto if blank)</span></label>
+            <input type="number" min="0" step="any" id="md-brokerage" placeholder="Auto" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total Taxes</label>
             <input type="number" step="any" id="md-taxes" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">P&amp;L After Rule Break</label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">P&amp;L After Rule Brk</label>
             <input type="number" step="any" id="md-after-rule" placeholder="Optional" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
         </div>
@@ -954,6 +958,7 @@
             t3: '',
             t4: '',
             tradesOverride: '',
+            brokerageOverride: '',
             taxes: '',
             afterRuleBreak: '',
             ruleBreakReason: '',
@@ -1007,6 +1012,9 @@
           if (!Array.isArray(m.cashFlows)) m.cashFlows = [];
           if (m.capitalOverride === undefined) m.capitalOverride = '';
           if (!Array.isArray(m.days)) m.days = createMonthDays(m.year || 2027, m.monthIndex || 0);
+          m.days.forEach(d => {
+            if (d.brokerageOverride === undefined) d.brokerageOverride = '';
+          });
         });
         if (!parsed.activeMonthId || !parsed.months.some(m => m.id === parsed.activeMonthId)) {
           parsed.activeMonthId = parsed.months[0].id;
@@ -1105,7 +1113,7 @@
           (Array.isArray(m.cashFlows) && m.cashFlows.length > 0) ||
           m.days.some(d =>
             hasVal(d.t1) || hasVal(d.t2) || hasVal(d.t3) || hasVal(d.t4) ||
-            hasVal(d.tradesOverride) || hasVal(d.taxes) || hasVal(d.afterRuleBreak) ||
+            hasVal(d.tradesOverride) || hasVal(d.brokerageOverride) || hasVal(d.taxes) || hasVal(d.afterRuleBreak) ||
             d.rulesFollowed !== '' || d.disciplineFollowed !== '' ||
             (d.ruleBreakReason || '').trim() !== '' || (d.remark || '').trim() !== ''
           )
@@ -1135,7 +1143,9 @@
         const gross = tradesList.reduce((acc, v) => acc + toNum(v), 0);
         const autoCount = tradesList.filter(hasVal).length;
         const tradeCount = hasVal(day.tradesOverride) ? Math.max(0, Math.round(toNum(day.tradesOverride))) : autoCount;
-        const brokerage = tradeCount * toNum(state.settings.brokeragePerTrade);
+        const brokerage = hasVal(day.brokerageOverride)
+          ? Math.max(0, toNum(day.brokerageOverride))
+          : tradeCount * toNum(state.settings.brokeragePerTrade);
         const taxes = toNum(day.taxes);
         const net = state.settings.taxesIncludeBrokerage ? (gross - taxes) : (gross - brokerage - taxes);
         const isTradingDay = tradeCount > 0 || hasVal(day.t1) || hasVal(day.t2) || hasVal(day.t3) || hasVal(day.t4);
@@ -2116,7 +2126,7 @@
               <td class="px-1 py-1"><input type="number" step="any" data-field="t4" value="${d.t4}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
               <td class="px-2 py-1.5 text-right tabular-nums ${grossCls}">${c.isTradingDay ? fmtMoney(c.gross) : '—'}</td>
               <td class="px-1 py-1"><input type="number" min="0" step="1" data-field="tradesOverride" value="${d.tradesOverride}" placeholder="${c.tradeCount || '0'}" class="cell-input text-center tabular-nums" /></td>
-              <td class="px-2 py-1.5 text-right tabular-nums text-slate-500 dark:text-slate-400">${c.brokerage > 0 ? fmtMoney(c.brokerage) : '—'}</td>
+              <td class="px-1 py-1"><input type="number" min="0" step="any" data-field="brokerageOverride" value="${d.brokerageOverride ?? ''}" placeholder="${c.brokerage > 0 ? c.brokerage.toFixed(0) : '0'}" class="cell-input text-right tabular-nums text-slate-500 dark:text-slate-400" /></td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="taxes" value="${d.taxes}" placeholder="0" class="cell-input text-right tabular-nums" /></td>
               <td class="px-2 py-1.5 text-right tabular-nums ${netCls}">${c.isTradingDay || c.taxes > 0 ? fmtMoney(c.net, true) : '—'}</td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="afterRuleBreak" value="${d.afterRuleBreak}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
@@ -2446,6 +2456,7 @@
         document.getElementById('md-day-total').value = autoTotalMode ? d.t1 : '';
         setDayModalMode(autoTotalMode ? 'total' : 'trades');
         document.getElementById('md-trades').value = d.tradesOverride;
+        document.getElementById('md-brokerage').value = d.brokerageOverride ?? '';
         document.getElementById('md-taxes').value = d.taxes;
         document.getElementById('md-after-rule').value = d.afterRuleBreak;
         document.getElementById('md-rules').value = d.rulesFollowed;
@@ -2471,6 +2482,7 @@
           t3: isTotal ? '' : document.getElementById('md-t3').value,
           t4: isTotal ? '' : document.getElementById('md-t4').value,
           tradesOverride: document.getElementById('md-trades').value,
+          brokerageOverride: document.getElementById('md-brokerage').value,
           taxes: document.getElementById('md-taxes').value
         };
         const c = computeDay(temp);
@@ -2488,7 +2500,7 @@
       document.getElementById('md-date').addEventListener('change', (e) => {
         populateDayModal(parseInt(e.target.value, 10));
       });
-      ['md-day-total', 'md-t1', 'md-t2', 'md-t3', 'md-t4', 'md-trades', 'md-taxes'].forEach(id => {
+      ['md-day-total', 'md-t1', 'md-t2', 'md-t3', 'md-t4', 'md-trades', 'md-brokerage', 'md-taxes'].forEach(id => {
         document.getElementById(id).addEventListener('input', updateLiveDayPreview);
       });
       document.getElementById('md-clear-day').addEventListener('click', (e) => {
@@ -2505,7 +2517,7 @@
         const idx = parseInt(document.getElementById('md-date').value, 10);
         if (m.days[idx]) {
           Object.assign(m.days[idx], {
-            t1: '', t2: '', t3: '', t4: '', tradesOverride: '', taxes: '',
+            t1: '', t2: '', t3: '', t4: '', tradesOverride: '', brokerageOverride: '', taxes: '',
             afterRuleBreak: '', ruleBreakReason: '', rulesFollowed: '', disciplineFollowed: '', remark: ''
           });
           saveState();
@@ -2533,6 +2545,7 @@
           d.t4 = document.getElementById('md-t4').value;
         }
         d.tradesOverride = document.getElementById('md-trades').value;
+        d.brokerageOverride = document.getElementById('md-brokerage').value;
         d.taxes = document.getElementById('md-taxes').value;
         d.afterRuleBreak = document.getElementById('md-after-rule').value;
         d.rulesFollowed = document.getElementById('md-rules').value;
