@@ -448,6 +448,17 @@
     <!-- VIEW 5: SETTINGS & BACKUP                  -->
     <!-- ========================================== -->
     <main id="view-settings" class="app-view hidden space-y-4">
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div>
+          <h2 class="text-sm font-bold">Your Profile</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Personalize your journal header &amp; greetings</p>
+        </div>
+        <form id="form-profile-name" class="flex items-center gap-2">
+          <input type="text" maxlength="40" id="settings-profile-name" placeholder="Enter your name..." class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition cursor-pointer shrink-0">Save Name</button>
+        </form>
+      </section>
+
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
         <h2 class="text-sm font-bold">Journal Preferences &amp; Guardrails</h2>
         <button id="btn-settings" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
@@ -1456,6 +1467,8 @@
         } else if (activeView === 'cashflow') {
           renderAllCashFlowsView();
         } else if (activeView === 'settings') {
+          const profileInput = document.getElementById('settings-profile-name');
+          if (profileInput) profileInput.value = state.settings.userName || '';
           const lossLimit = Math.abs(toNum(state.settings.maxDailyLoss));
           const maxTrades = Math.max(0, Math.round(toNum(state.settings.maxTradesPerDay)));
           const ddLimit = Math.abs(toNum(state.settings.monthlyDrawdownLimitPct));
@@ -3087,6 +3100,17 @@ self.addEventListener('fetch', (event) => {
       }
 
       // First-Time Welcome Modal Listeners
+      document.getElementById('form-profile-name').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('settings-profile-name').value.trim();
+        state.settings.userName = name;
+        if (!state.meta) state.meta = {};
+        state.meta.onboardingDone = true;
+        saveState();
+        renderAll();
+        showToast(name ? `Name saved as ${name}` : 'Name cleared');
+      });
+
       document.getElementById('form-welcome').addEventListener('submit', (e) => {
         e.preventDefault();
         const name = document.getElementById('welcome-name-input').value.trim();
