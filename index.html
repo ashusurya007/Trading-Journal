@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Trading Journal" />
   <link rel="icon" id="app-favicon" type="image/png" />
   <link rel="apple-touch-icon" id="app-apple-icon" />
-  <link rel="manifest" id="pwa-manifest-link" />
+  <link rel="manifest" href="./manifest.json" id="pwa-manifest-link" />
   <title>Personal Trading Journal &amp; P&amp;L Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -123,6 +123,8 @@
       </div>
     </div>
 
+    <!-- ========================================== -->
+    <!-- VIEW 1: HOME (Yearly Overview Dashboard)   -->
     <!-- ========================================== -->
     <main id="view-home" class="app-view space-y-4">
       <!-- Yearly Hero Summary Card -->
@@ -381,7 +383,7 @@
         <h2 class="text-sm font-bold">Journal Preferences</h2>
         <button id="btn-settings" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
           <span class="text-left">
-            <span class="block font-semibold text-xs sm:text-sm">Capital, Brokerage &amp; Tax Rules</span>
+            <span class="block font-semibold text-xs sm:text-sm">Capital, Brokerage, Tax &amp; Risk Limits</span>
             <span id="settings-summary-line" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Base capital • Brokerage per trade • Currency</span>
           </span>
           <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -792,6 +794,7 @@
       const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const RULE_BREAK_PRESETS = ['Revenge Trading', 'FOMO', 'Cluttered Mind', 'Overtrading', 'Moved Stop Loss', 'Entered Early', 'Ignored Setup'];
+      const BACKUP_REMINDER_DAYS = 7;
 
       function createMonthDays(year, monthIndex) {
         const numDays = new Date(year, monthIndex + 1, 0).getDate();
@@ -854,21 +857,29 @@
       let chartDow = null;
       let chartRuleBreaks = null;
 
+      function migrateState(parsed) {
+        if (!parsed || !Array.isArray(parsed.months) || parsed.months.length === 0) return null;
+        parsed.months.forEach(m => { if (!Array.isArray(m.cashFlows)) m.cashFlows = []; });
+        // Backward-compatible defaults for new settings & meta
+        if (!parsed.settings) parsed.settings = {};
+        if (parsed.settings.baseCapital === undefined) parsed.settings.baseCapital = 15000;
+        if (parsed.settings.brokeragePerTrade === undefined) parsed.settings.brokeragePerTrade = 20;
+        if (parsed.settings.currency === undefined) parsed.settings.currency = '₹';
+        if (parsed.settings.taxesIncludeBrokerage === undefined) parsed.settings.taxesIncludeBrokerage = false;
+        if (parsed.settings.theme === undefined) parsed.settings.theme = 'dark';
+        if (parsed.settings.maxDailyLoss === undefined) parsed.settings.maxDailyLoss = '';
+        if (parsed.settings.maxTradesPerDay === undefined) parsed.settings.maxTradesPerDay = '';
+        if (parsed.settings.monthlyDrawdownLimitPct === undefined) parsed.settings.monthlyDrawdownLimitPct = '';
+        if (!parsed.meta) parsed.meta = { lastBackupAt: null };
+        return parsed;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.months) && parsed.months.length > 0) {
-              parsed.months.forEach(m => { if (!Array.isArray(m.cashFlows)) m.cashFlows = []; });
-              // Backward-compatible defaults for new settings & meta
-              if (!parsed.settings) parsed.settings = {};
-              if (parsed.settings.maxDailyLoss === undefined) parsed.settings.maxDailyLoss = '';
-              if (parsed.settings.maxTradesPerDay === undefined) parsed.settings.maxTradesPerDay = '';
-              if (parsed.settings.monthlyDrawdownLimitPct === undefined) parsed.settings.monthlyDrawdownLimitPct = '';
-              if (!parsed.meta) parsed.meta = { lastBackupAt: null };
-              return parsed;
-            }
+            const migrated = migrateState(JSON.parse(raw));
+            if (migrated) return migrated;
           }
         } catch (e) {
           console.warn('Could not load saved state:', e);
@@ -910,6 +921,16 @@
         return `${sign}${cur}${abs}`;
       }
 
+      function fmtShortDate(isoDate) {
+        if (!isoDate || isoDate.length < 10) return isoDate || '';
+        return `${isoDate.slice(8, 10)}-${isoDate.slice(5, 7)}`;
+      }
+
+      function fmtFullDate(isoDate) {
+        if (!isoDate || isoDate.length < 10) return isoDate || '';
+        return `${isoDate.slice(8, 10)}-${isoDate.slice(5, 7)}-${isoDate.slice(0, 4)}`;
+      }
+
       function escapeHtml(str) {
         return String(str ?? '')
           .replace(/&/g, '&amp;')
@@ -918,20 +939,20 @@
           .replace(/"/g, '&quot;');
       }
 
-      // Display helpers: keep internal storage YYYY-MM-DD, show DD-MM / DD-MM-YYYY in UI
-      function fmtShortDate(iso) {
-        if (!iso || iso.length < 10) return iso || '';
-        const [, mm, dd] = iso.split('-');
-        return `${dd}-${mm}`;
+      function hasJournalData() {
+        return state.months.some(m =>
+          (m.cashFlows && m.cashFlows.length > 0) ||
+          (m.days || []).some(d =>
+            hasVal(d.t1) || hasVal(d.t2) || hasVal(d.t3) || hasVal(d.t4) ||
+            hasVal(d.tradesOverride) || hasVal(d.taxes) || hasVal(d.afterRuleBreak) ||
+            d.rulesFollowed || d.disciplineFollowed ||
+            (d.ruleBreakReason || '').trim() !== '' ||
+            (d.remark || '').trim() !== ''
+          )
+        );
       }
 
-      function fmtFullDate(iso) {
-        if (!iso || iso.length < 10) return iso || '';
-        const [yyyy, mm, dd] = iso.split('-');
-        return `${dd}-${mm}-${yyyy}`;
-      }
-
-      // Compute derived fields for a single day
+      // Compute derived fields & risk guardrail breaches for a single day
       function computeDay(day) {
         const tradesList = [day.t1, day.t2, day.t3, day.t4];
         const gross = tradesList.reduce((acc, v) => acc + toNum(v), 0);
@@ -943,9 +964,9 @@
         const isTradingDay = tradeCount > 0 || hasVal(day.t1) || hasVal(day.t2) || hasVal(day.t3) || hasVal(day.t4);
 
         const maxDailyLoss = hasVal(state.settings.maxDailyLoss) ? Math.abs(toNum(state.settings.maxDailyLoss)) : 0;
-        const maxTradesPerDay = hasVal(state.settings.maxTradesPerDay) ? Math.max(0, Math.round(toNum(state.settings.maxTradesPerDay))) : 0;
-        const lossBreached = maxDailyLoss > 0 && isTradingDay && net <= -maxDailyLoss;
-        const tradesBreached = maxTradesPerDay > 0 && tradeCount > maxTradesPerDay;
+        const maxTrades = hasVal(state.settings.maxTradesPerDay) ? Math.max(0, Math.round(toNum(state.settings.maxTradesPerDay))) : 0;
+        const lossBreached = maxDailyLoss > 0 && isTradingDay && net < -maxDailyLoss;
+        const tradesBreached = maxTrades > 0 && tradeCount > maxTrades;
         const isLimitBreached = lossBreached || tradesBreached;
 
         return { gross, tradeCount, brokerage, taxes, net, isTradingDay, lossBreached, tradesBreached, isLimitBreached };
@@ -958,10 +979,9 @@
         let rollingBalance = toNum(state.settings.baseCapital);
         let yearlyNet = 0;
         let yearlyGross = 0;
-        let monthCount = 0;
 
-        for (const m of sorted) {
-          monthCount++;
+        for (let mIdx = 0; mIdx < sorted.length; mIdx++) {
+          const m = sorted[mIdx];
           const isManualCap = hasVal(m.capitalOverride);
           const autoCap = rollingBalance;
           const initialCap = isManualCap ? toNum(m.capitalOverride) : autoCap;
@@ -978,7 +998,7 @@
           const netCashFlow = totalDeposits - totalWithdrawals;
 
           let sumGross = 0, sumTrades = 0, sumBrokerage = 0, sumTaxes = 0, sumNet = 0;
-          let tradingDays = 0, wins = 0, losses = 0;
+          let tradingDays = 0, wins = 0, losses = 0, breachedDays = 0;
           let totalWinAmt = 0, totalLossAmt = 0;
           let bestDay = null, worstDay = null;
           let rulesYes = 0, rulesNo = 0, discYes = 0, discNo = 0;
@@ -989,7 +1009,6 @@
           const dowPnL = [0, 0, 0, 0, 0]; // Mon..Fri
           const ruleBreakCosts = {};
 
-          // Separate Trading Equity (pure strategy) vs Actual Account Balance (incl. deposits & withdrawals)
           const equitySeries = [initialCap];
           const balanceSeries = [initialCap];
           const equityLabels = ['Start'];
@@ -1007,6 +1026,7 @@
             sumBrokerage += c.brokerage;
             sumTaxes += c.taxes;
             sumNet += c.net;
+            if (c.isLimitBreached) breachedDays++;
 
             if (c.isTradingDay) {
               tradingDays++;
@@ -1024,7 +1044,6 @@
               if (bestDay === null || c.net > bestDay.net) bestDay = { date: d.date, net: c.net };
               if (worstDay === null || c.net < worstDay.net) worstDay = { date: d.date, net: c.net };
 
-              // Day of week Net P&L (Mon=1 .. Fri=5)
               const dowIdx = new Date(d.date + 'T00:00:00').getDay();
               if (dowIdx >= 1 && dowIdx <= 5) dowPnL[dowIdx - 1] += c.net;
             }
@@ -1034,7 +1053,6 @@
             if (d.disciplineFollowed === 'Yes') { discYes++; discYesPnL += c.net; }
             else if (d.disciplineFollowed === 'No') { discNo++; discNoPnL += c.net; }
 
-            // Aggregate Rule Break Reason costs
             const reasonKey = (d.ruleBreakReason || '').trim();
             if (reasonKey || d.rulesFollowed === 'No') {
               const label = reasonKey || 'Unspecified rule break';
@@ -1061,7 +1079,6 @@
             }
           }
 
-          // Closing Balance includes deposits & withdrawals; Trading Equity excludes them
           const afterPnL = initialCap + sumNet + totalDeposits - totalWithdrawals;
           const drawdownDenom = initialCap + totalDeposits;
           const drawdownPct = drawdownDenom > 0 ? (maxDrawdownAmt / drawdownDenom) * 100 : 0;
@@ -1077,15 +1094,15 @@
 
           yearlyNet += sumNet;
           yearlyGross += sumGross;
+          const cumNetPnL = yearlyNet;
+          const cumMonthCount = mIdx + 1;
           rollingBalance = afterPnL;
 
           byId[m.id] = {
-            monthLabel: m.label,
-            cumNetPnL: yearlyNet,
-            cumMonthCount: monthCount,
             initialCap, autoCap, isManualCap, afterPnL, sumGross, sumTrades, sumBrokerage, sumTaxes, sumNet,
+            cumNetPnL, cumMonthCount,
             totalDeposits, totalWithdrawals, netCashFlow,
-            drawdownPct, tradingDays, wins, losses, winRate, avgWin, avgLoss,
+            drawdownPct, breachedDays, tradingDays, wins, losses, winRate, avgWin, avgLoss,
             payoffRatio, expectancy, curStreakType, curStreakCount, bestWinStreak, bestLossStreak,
             dowPnL, ruleBreakCosts,
             bestDay, worstDay, rulesYes, rulesNo, discYes, discNo,
@@ -1107,11 +1124,8 @@
         const html = document.documentElement;
         if (state.settings.theme === 'dark') html.classList.add('dark');
         else html.classList.remove('dark');
-        // Keep Android status bar color synced with light/dark theme
-        const themeMeta = document.getElementById('meta-theme-color');
-        if (themeMeta) {
-          themeMeta.setAttribute('content', state.settings.theme === 'dark' ? '#070b14' : '#f8fafc');
-        }
+        const metaTheme = document.getElementById('meta-theme-color');
+        if (metaTheme) metaTheme.setAttribute('content', state.settings.theme === 'dark' ? '#0f172a' : '#f8fafc');
       }
 
       function switchView(viewName, monthId = null) {
@@ -1125,13 +1139,11 @@
       }
 
       function renderNavigationChrome(activeMonth) {
-        // Show active view only
         ['home', 'months', 'month-detail', 'cashflow', 'settings'].forEach(v => {
           const el = document.getElementById(`view-${v}`);
           if (el) el.classList.toggle('hidden', v !== activeView);
         });
 
-        // Header title, subtitle, back button
         const backBtn = document.getElementById('btn-header-back');
         const logoEl = document.getElementById('header-logo');
         const titleEl = document.getElementById('header-title');
@@ -1161,7 +1173,6 @@
           subEl.textContent = s;
         }
 
-        // Highlight active tab in bottom nav & desktop top nav
         const tabKey = activeView === 'month-detail' ? 'months' : activeView;
         document.querySelectorAll('.bot-nav-btn').forEach(btn => {
           const active = btn.dataset.navTab === tabKey;
@@ -1177,112 +1188,54 @@
         });
       }
 
-      function hasJournalData() {
-        return state.months.some(m =>
-          (m.cashFlows && m.cashFlows.length > 0) ||
-          m.days.some(d =>
-            computeDay(d).isTradingDay ||
-            hasVal(d.taxes) ||
-            hasVal(d.afterRuleBreak) ||
-            (d.remark || '').trim() !== '' ||
-            (d.ruleBreakReason || '').trim() !== '' ||
-            (d.rulesFollowed || '') !== '' ||
-            (d.disciplineFollowed || '') !== ''
-          )
-        );
-      }
-
       function renderBackupBanner() {
         const banner = document.getElementById('backup-reminder-banner');
         const textEl = document.getElementById('backup-reminder-text');
-        const settingsStatus = document.getElementById('settings-backup-status');
-        const exportStatus = document.getElementById('export-backup-status');
+        const setStatus = document.getElementById('settings-backup-status');
+        const expStatus = document.getElementById('export-backup-status');
 
-        const lastBackupIso = state.meta && state.meta.lastBackupAt ? state.meta.lastBackupAt : null;
+        const lastIso = state.meta && state.meta.lastBackupAt ? state.meta.lastBackupAt : null;
         let statusLabel = 'Last backup: Never';
-        let isOverdue = false;
-        let daysAgo = 0;
+        let daysSince = Infinity;
 
-        if (lastBackupIso) {
-          const dt = new Date(lastBackupIso);
+        if (lastIso) {
+          const dt = new Date(lastIso);
           if (!Number.isNaN(dt.getTime())) {
-            const diffMs = Date.now() - dt.getTime();
-            daysAgo = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-            const dateStr = fmtFullDate(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`);
-            statusLabel = `Last backup: ${dateStr} (${daysAgo === 0 ? 'today' : `${daysAgo}d ago`})`;
-            isOverdue = daysAgo >= 7;
+            daysSince = Math.floor((Date.now() - dt.getTime()) / (1000 * 60 * 60 * 24));
+            const dStr = `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
+            statusLabel = `Last backup: ${dStr} (${daysSince === 0 ? 'today' : daysSince + 'd ago'})`;
           }
         }
 
-        if (settingsStatus) settingsStatus.textContent = statusLabel;
-        if (exportStatus) exportStatus.textContent = `Last JSON ${statusLabel.charAt(0).toLowerCase() + statusLabel.slice(1)}`;
+        if (setStatus) setStatus.textContent = statusLabel;
+        if (expStatus) expStatus.textContent = statusLabel;
 
         if (!banner || !textEl) return;
-
-        // Show reminder if user has logged data and never backed up, or last backup is >= 7 days old
-        const hasData = hasJournalData();
-
-        const shouldShow = !dismissedBackupBanner && hasData && (!lastBackupIso || isOverdue);
-        banner.classList.toggle('hidden', !shouldShow);
+        const shouldShow = !dismissedBackupBanner && hasJournalData() && daysSince >= BACKUP_REMINDER_DAYS;
         if (shouldShow) {
-          textEl.textContent = lastBackupIso
-            ? `Backup reminder: Last JSON backup was ${daysAgo} days ago.`
+          textEl.textContent = lastIso
+            ? `Backup reminder: Last JSON backup was ${daysSince} days ago.`
             : 'Backup reminder: You have logged data with no JSON backup yet.';
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
         }
       }
 
-      function renderMonthlyDrawdownGuardrail(s) {
-        const el = document.getElementById('monthly-dd-guardrail');
-        if (!el) return;
-        const limitPct = hasVal(state.settings.monthlyDrawdownLimitPct) ? Math.abs(toNum(state.settings.monthlyDrawdownLimitPct)) : 0;
-
-        if (!limitPct) {
-          el.innerHTML = `
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2.5 shadow-sm flex items-center justify-between gap-2 text-xs">
-              <span class="text-slate-500 dark:text-slate-400">No monthly drawdown limit set.</span>
-              <button type="button" id="btn-set-dd-limit" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer shrink-0">Set limit in Settings</button>
-            </div>
-          `;
-          const btn = document.getElementById('btn-set-dd-limit');
-          if (btn) btn.addEventListener('click', () => document.getElementById('btn-settings').click());
-          return;
+      function renderLoadSampleState() {
+        const btn = document.getElementById('btn-load-sample');
+        const sub = document.getElementById('load-sample-subtitle');
+        if (!btn) return;
+        const hasData = hasJournalData();
+        btn.disabled = hasData;
+        btn.classList.toggle('opacity-50', hasData);
+        btn.classList.toggle('cursor-not-allowed', hasData);
+        btn.classList.toggle('cursor-pointer', !hasData);
+        if (sub) {
+          sub.textContent = hasData
+            ? 'Disabled because your journal already has logged data (Reset to re-enable)'
+            : 'Populate the active month with example trades & cash flow';
         }
-
-        const currentDd = s.drawdownPct || 0;
-        const ratio = (currentDd / limitPct) * 100;
-        const barWidth = Math.min(100, Math.max(0, ratio));
-        const remainingPct = Math.max(0, limitPct - currentDd);
-        const ddDenom = s.initialCap + s.totalDeposits;
-        const remainingAmt = (remainingPct / 100) * ddDenom;
-
-        const isReached = ratio >= 100;
-        const isWarn = ratio >= 60 && ratio < 100;
-        const barCls = isReached ? 'bg-rose-500' : isWarn ? 'bg-amber-500' : 'bg-emerald-500';
-        const badgeCls = isReached
-          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-          : isWarn
-            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
-        const badgeText = isReached ? 'Limit Reached' : isWarn ? 'Approaching Limit' : 'Within Limit';
-
-        el.innerHTML = `
-          <div class="bg-white dark:bg-slate-900 border ${isReached ? 'border-rose-500/50' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 shadow-sm space-y-2">
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-bold text-slate-800 dark:text-slate-100 truncate">Monthly Drawdown Guardrail</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${badgeCls} shrink-0">${badgeText}</span>
-              </div>
-              <span class="tabular-nums font-semibold text-slate-700 dark:text-slate-200 shrink-0">${currentDd.toFixed(2)}% / ${limitPct.toFixed(2)}%</span>
-            </div>
-            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full ${barCls} rounded-full transition-all duration-300" style="width: ${barWidth.toFixed(1)}%"></div>
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-              <span>${ratio.toFixed(0)}% of limit used</span>
-              <span>Buffer remaining: <strong class="${isReached ? 'text-rose-500' : 'text-slate-700 dark:text-slate-200'}">${remainingPct.toFixed(2)}% (${fmtMoney(remainingAmt)})</strong></span>
-            </div>
-          </div>
-        `;
       }
 
       function renderAll() {
@@ -1301,7 +1254,7 @@
         } else if (activeView === 'month-detail') {
           renderMonthTabs(computed);
           renderKPIs(stats);
-          renderMonthlyDrawdownGuardrail(stats);
+          renderMonthlyDDGuardrail(stats);
           renderSecondaryStats(stats);
           renderCalendarHeatmap(activeMonth);
           renderFilterPills();
@@ -1310,30 +1263,11 @@
         } else if (activeView === 'cashflow') {
           renderAllCashFlowsView();
         } else if (activeView === 'settings') {
-          const limitParts = [];
-          if (hasVal(state.settings.maxDailyLoss)) limitParts.push(`Daily limit: -${fmtMoney(Math.abs(toNum(state.settings.maxDailyLoss)))}`);
-          if (hasVal(state.settings.maxTradesPerDay)) limitParts.push(`Max trades: ${Math.round(toNum(state.settings.maxTradesPerDay))}`);
-          if (hasVal(state.settings.monthlyDrawdownLimitPct)) limitParts.push(`Monthly DD: ${toNum(state.settings.monthlyDrawdownLimitPct)}%`);
-          const baseLine = `Base: ${fmtMoney(state.settings.baseCapital)} • Brok: ${fmtMoney(state.settings.brokeragePerTrade)}/trade • ${state.settings.currency}`;
-          document.getElementById('settings-summary-line').textContent = limitParts.length ? `${baseLine} • ${limitParts.join(' • ')}` : baseLine;
-
-          // Restrict Load Sample Data when the user already has journal entries
-          const sampleBtn = document.getElementById('btn-load-sample');
-          const sampleSub = document.getElementById('load-sample-subtitle');
-          const alreadyHasData = hasJournalData();
-          if (sampleBtn) {
-            sampleBtn.disabled = alreadyHasData;
-            sampleBtn.className = `w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 text-sm font-medium transition ${
-              alreadyHasData
-                ? 'opacity-50 cursor-not-allowed'
-                : 'hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-            }`;
-          }
-          if (sampleSub) {
-            sampleSub.textContent = alreadyHasData
-              ? 'Disabled — journal already has data. Reset first to load samples.'
-              : 'Populate the active month with example trades & cash flow';
-          }
+          const lossLim = hasVal(state.settings.maxDailyLoss) ? `Max Loss: ${fmtMoney(state.settings.maxDailyLoss)}` : 'No loss limit';
+          const tradesLim = hasVal(state.settings.maxTradesPerDay) ? `Max ${state.settings.maxTradesPerDay} trades` : 'No trade cap';
+          document.getElementById('settings-summary-line').textContent =
+            `Base: ${fmtMoney(state.settings.baseCapital)} • Brok: ${fmtMoney(state.settings.brokeragePerTrade)}/trade • ${lossLim} • ${tradesLim}`;
+          renderLoadSampleState();
         }
       }
 
@@ -1389,7 +1323,6 @@
           </div>
         `).join('');
 
-        // Compact month cards on Home
         const grid = document.getElementById('home-months-grid');
         grid.innerHTML = sorted.map(m => {
           const s = computed.byId[m.id];
@@ -1409,7 +1342,6 @@
           btn.addEventListener('click', () => switchView('month-detail', btn.dataset.openMonth));
         });
 
-        // Home Monthly Net P&L Chart
         const isDark = state.settings.theme === 'dark';
         const textColor = isDark ? '#94a3b8' : '#64748b';
         const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
@@ -1567,7 +1499,7 @@
           { label: 'Net Trading P&L', value: fmtMoney(s.sumNet, true), sub: state.settings.taxesIncludeBrokerage ? 'Gross − Taxes' : 'Gross − Brok. − Taxes', cls: pnlClass(s.sumNet) },
           { label: 'Net Cash Flow', value: fmtMoney(s.netCashFlow, true), sub: `+${fmtMoney(s.totalDeposits)} / −${fmtMoney(s.totalWithdrawals)}`, cls: s.netCashFlow > 0 ? 'text-emerald-600 dark:text-emerald-400' : s.netCashFlow < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400' },
           { label: 'Closing Balance', value: fmtMoney(s.afterPnL), sub: 'Incl. deposits & withdrawals', cls: pnlClass(s.afterPnL - s.initialCap) },
-          { label: 'Yearly Cum. P&L', value: fmtMoney(s.cumNetPnL, true), sub: `Through ${s.monthLabel} (${s.cumMonthCount} mo)`, cls: pnlClass(s.cumNetPnL) },
+          { label: 'Yearly Cum. P&L', value: fmtMoney(s.cumNetPnL, true), sub: `Through this month (${s.cumMonthCount} mo.)`, cls: pnlClass(s.cumNetPnL) },
           { label: 'Max Drawdown %', value: `${s.drawdownPct.toFixed(2)}%`, sub: 'Trading P&L only', cls: s.drawdownPct > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }
         ];
         document.getElementById('kpi-grid').innerHTML = cards.map(c => `
@@ -1586,6 +1518,46 @@
 
         const editBtn = document.getElementById('btn-edit-start-cap');
         if (editBtn) editBtn.addEventListener('click', openCapitalModal);
+      }
+
+      function renderMonthlyDDGuardrail(s) {
+        const container = document.getElementById('monthly-dd-guardrail');
+        if (!container) return;
+        const limitPct = hasVal(state.settings.monthlyDrawdownLimitPct) ? Math.max(0, toNum(state.settings.monthlyDrawdownLimitPct)) : 0;
+        if (limitPct <= 0) {
+          container.innerHTML = '';
+          return;
+        }
+        const ratio = Math.min(100, (s.drawdownPct / limitPct) * 100);
+        const breached = s.drawdownPct > limitPct;
+        const nearLimit = !breached && ratio >= 70;
+        const barColor = breached ? 'bg-rose-500' : nearLimit ? 'bg-amber-500' : 'bg-emerald-500';
+        const statusCls = breached
+          ? 'text-rose-600 dark:text-rose-400'
+          : nearLimit
+            ? 'text-amber-600 dark:text-amber-400'
+            : 'text-emerald-600 dark:text-emerald-400';
+        const statusText = breached
+          ? 'Monthly Limit Breached'
+          : nearLimit
+            ? 'Approaching Limit'
+            : 'Within Safe Limit';
+
+        container.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 border ${breached ? 'border-rose-500/50' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-3.5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-800 dark:text-slate-100">Monthly Drawdown Guardrail</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 ${statusCls}">${statusText}</span>
+                ${s.breachedDays > 0 ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400">${s.breachedDays} breached day(s)</span>` : ''}
+              </div>
+              <span class="tabular-nums font-semibold ${statusCls}">${s.drawdownPct.toFixed(2)}% / ${limitPct.toFixed(2)}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full ${barColor} transition-all duration-300" style="width: ${ratio.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
       }
 
       function renderSecondaryStats(s) {
@@ -1665,15 +1637,17 @@
             pnlLabel = `<span class="text-[9px] sm:text-[10px] font-bold tabular-nums leading-none truncate max-w-full">${fmtCompactMoney(c.net)}</span>`;
           }
 
-          const warnRing = c.isLimitBreached ? 'ring-2 ring-amber-500/80' : '';
-          const warnDot = c.isLimitBreached ? `<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500" title="Daily limit breached"></span>` : '';
-          const warnTitle = c.isLimitBreached
-            ? `Limit breached: ${[c.lossBreached ? 'Max Daily Loss' : '', c.tradesBreached ? 'Max Trades' : ''].filter(Boolean).join(' & ')}`
-            : fmtFullDate(d.date);
+          const breachRing = c.isLimitBreached ? 'ring-2 ring-amber-500/80' : '';
+          const breachTitle = c.isLimitBreached
+            ? `title="${[c.lossBreached ? 'Max daily loss exceeded' : '', c.tradesBreached ? 'Max trades exceeded' : ''].filter(Boolean).join(' • ')}"`
+            : '';
+          const breachDot = c.isLimitBreached
+            ? `<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500"></span>`
+            : '';
 
           cells.push(`
-            <button type="button" data-cal-idx="${idx}" title="${warnTitle}" class="relative h-12 sm:h-14 rounded-xl border ${tileCls} ${warnRing} flex flex-col items-center justify-center gap-0.5 px-0.5 active:scale-95 transition cursor-pointer hover:brightness-95 dark:hover:brightness-110">
-              ${warnDot}
+            <button type="button" ${breachTitle} data-cal-idx="${idx}" class="relative h-12 sm:h-14 rounded-xl border ${tileCls} ${breachRing} flex flex-col items-center justify-center gap-0.5 px-0.5 active:scale-95 transition cursor-pointer hover:brightness-95 dark:hover:brightness-110">
+              ${breachDot}
               <span class="text-[10px] sm:text-[11px] font-semibold leading-none">${dayNum}</span>
               ${pnlLabel}
             </button>
@@ -1766,10 +1740,12 @@
             : d.disciplineFollowed === 'No'
               ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold">Disc: No</span>`
               : '';
-          const limitBadges = [
-            c.lossBreached ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">⚠ Loss Limit</span>` : '',
-            c.tradesBreached ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">⚠ Max Trades</span>` : ''
-          ].filter(Boolean).join('');
+          const lossWarnBadge = c.lossBreached
+            ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">⚠ Loss Limit</span>`
+            : '';
+          const tradesWarnBadge = c.tradesBreached
+            ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">⚠ Max Trades</span>`
+            : '';
           const noteLine = d.ruleBreakReason || d.remark
             ? `<div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(d.ruleBreakReason ? 'Rule break: ' + d.ruleBreakReason : d.remark)}</div>`
             : '';
@@ -1786,7 +1762,7 @@
                   <button type="button" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 cursor-pointer">Edit</button>
                 </div>
               </div>
-              ${(c.isTradingDay || c.taxes > 0 || ruleBadge || discBadge || limitBadges) ? `
+              ${(c.isTradingDay || c.taxes > 0 || ruleBadge || discBadge || lossWarnBadge || tradesWarnBadge) ? `
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                 <span>Gross: <strong class="${grossCls}">${fmtMoney(c.gross, true)}</strong></span>
                 <span>•</span>
@@ -1795,22 +1771,23 @@
                 <span>Charges: ${fmtMoney(c.brokerage + c.taxes)}</span>
                 ${ruleBadge}
                 ${discBadge}
-                ${limitBadges}
+                ${lossWarnBadge}
+                ${tradesWarnBadge}
               </div>` : ''}
               ${noteLine}
             </div>
           `);
 
-          const warnTitle = c.isLimitBreached
-            ? `Limit breached: ${[c.lossBreached ? 'Max Daily Loss' : '', c.tradesBreached ? 'Max Trades' : ''].filter(Boolean).join(' & ')}`
+          const rowBreachCls = c.isLimitBreached ? 'border-l-4 border-l-amber-500' : '';
+          const breachIcon = c.isLimitBreached
+            ? `<span class="ml-1 text-amber-500" title="${[c.lossBreached ? 'Max daily loss exceeded' : '', c.tradesBreached ? 'Max trades exceeded' : ''].filter(Boolean).join(' • ')}">⚠</span>`
             : '';
 
           return `
             <tr class="${rowBg} hover:bg-slate-100/70 dark:hover:bg-slate-800/50 transition-colors" data-idx="${idx}">
-              <td class="sticky-col sticky-shadow ${rowBg} ${c.isLimitBreached ? 'border-l-4 border-l-amber-500' : ''} px-3 py-1.5 font-medium whitespace-nowrap tabular-nums">
+              <td class="sticky-col sticky-shadow ${rowBg} ${rowBreachCls} px-3 py-1.5 font-medium whitespace-nowrap tabular-nums">
                 <span>${fmtShortDate(d.date)}</span>
-                <span class="ml-1.5 text-[10px] font-normal px-1.5 py-0.5 rounded ${d.isWeekend ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-500' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-400'}">${d.dayName}</span>
-                ${c.isLimitBreached ? `<span class="ml-1 text-amber-500" title="${warnTitle}">⚠</span>` : ''}
+                <span class="ml-1.5 text-[10px] font-normal px-1.5 py-0.5 rounded ${d.isWeekend ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-500' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-400'}">${d.dayName}</span>${breachIcon}
               </td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="t1" value="${d.t1}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="t2" value="${d.t2}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
@@ -1986,7 +1963,9 @@
           options: {
             responsive: true, maintainAspectRatio: false,
             cutout: '66%',
-            plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } }
+            plugins: {
+              legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+            }
           }
         });
 
@@ -2094,6 +2073,31 @@
         }
       });
 
+      function updateLiveDayPreview() {
+        const temp = {
+          t1: document.getElementById('md-t1').value,
+          t2: document.getElementById('md-t2').value,
+          t3: document.getElementById('md-t3').value,
+          t4: document.getElementById('md-t4').value,
+          tradesOverride: document.getElementById('md-trades').value,
+          taxes: document.getElementById('md-taxes').value
+        };
+        const c = computeDay(temp);
+        document.getElementById('md-live-preview').textContent = `${fmtMoney(c.gross, true)} / ${fmtMoney(c.net, true)}`;
+        const warnEl = document.getElementById('md-limit-warning');
+        if (warnEl) {
+          const msgs = [];
+          if (c.lossBreached) msgs.push('Max daily loss exceeded');
+          if (c.tradesBreached) msgs.push('Max trades exceeded');
+          if (msgs.length) {
+            warnEl.textContent = `⚠ ${msgs.join(' • ')}`;
+            warnEl.classList.remove('hidden');
+          } else {
+            warnEl.classList.add('hidden');
+          }
+        }
+      }
+
       function populateDayModal(dayIdx) {
         const m = getActiveMonth();
         const d = m.days[dayIdx];
@@ -2120,33 +2124,6 @@
         sel.innerHTML = m.days.map((d, i) => `<option value="${i}">${fmtFullDate(d.date)} (${d.dayName})</option>`).join('');
         populateDayModal(dayIdx);
         openModal('modal-day');
-      }
-
-      function updateLiveDayPreview() {
-        const temp = {
-          t1: document.getElementById('md-t1').value,
-          t2: document.getElementById('md-t2').value,
-          t3: document.getElementById('md-t3').value,
-          t4: document.getElementById('md-t4').value,
-          tradesOverride: document.getElementById('md-trades').value,
-          taxes: document.getElementById('md-taxes').value
-        };
-        const c = computeDay(temp);
-        document.getElementById('md-live-preview').textContent = `${fmtMoney(c.gross, true)} / ${fmtMoney(c.net, true)}`;
-
-        const warnEl = document.getElementById('md-limit-warning');
-        if (warnEl) {
-          const warnings = [];
-          if (c.lossBreached) warnings.push('Max daily loss exceeded');
-          if (c.tradesBreached) warnings.push('Max trades exceeded');
-          if (warnings.length > 0) {
-            warnEl.textContent = `⚠ ${warnings.join(' · ')}`;
-            warnEl.classList.remove('hidden');
-          } else {
-            warnEl.textContent = '';
-            warnEl.classList.add('hidden');
-          }
-        }
       }
 
       document.getElementById('md-date').addEventListener('change', (e) => {
@@ -2306,9 +2283,9 @@
         state.settings.brokeragePerTrade = toNum(document.getElementById('set-brokerage').value);
         state.settings.currency = document.getElementById('set-currency').value.trim() || '₹';
         state.settings.taxesIncludeBrokerage = document.getElementById('set-taxes-include-brokerage').checked;
-        state.settings.maxDailyLoss = document.getElementById('set-max-daily-loss').value.trim();
-        state.settings.maxTradesPerDay = document.getElementById('set-max-trades').value.trim();
-        state.settings.monthlyDrawdownLimitPct = document.getElementById('set-monthly-dd-limit').value.trim();
+        state.settings.maxDailyLoss = document.getElementById('set-max-daily-loss').value;
+        state.settings.maxTradesPerDay = document.getElementById('set-max-trades').value;
+        state.settings.monthlyDrawdownLimitPct = document.getElementById('set-monthly-dd-limit').value;
         saveState();
         renderAll();
         closeModal('modal-settings');
@@ -2346,10 +2323,10 @@
         renderTable(getActiveMonth());
       });
 
-      // Sample Data button (disabled when journal already has user data)
+      // Sample Data button (disabled when data already exists)
       document.getElementById('btn-load-sample').addEventListener('click', () => {
         if (hasJournalData()) {
-          showToast('Sample data is disabled because your journal already has data');
+          showToast('Clear existing data (Reset) before loading sample data');
           return;
         }
         const m = getActiveMonth();
@@ -2382,6 +2359,23 @@
         showToast(`Loaded sample trades & cash flows into ${m.label}`);
       });
 
+      // Backup Reminder Banner Actions
+      function triggerJsonBackup() {
+        if (!state.meta) state.meta = { lastBackupAt: null };
+        state.meta.lastBackupAt = new Date().toISOString();
+        dismissedBackupBanner = false;
+        saveState();
+        downloadFile('trading-journal-backup.json', JSON.stringify(state, null, 2), 'application/json');
+        renderBackupBanner();
+        showToast('Downloaded JSON backup');
+      }
+
+      document.getElementById('btn-banner-backup').addEventListener('click', triggerJsonBackup);
+      document.getElementById('btn-banner-dismiss').addEventListener('click', () => {
+        dismissedBackupBanner = true;
+        renderBackupBanner();
+      });
+
       // Export / Backup / Restore
       document.getElementById('btn-export-menu').addEventListener('click', () => openModal('modal-export'));
 
@@ -2389,22 +2383,10 @@
         const blob = new Blob([content], { type });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-      }
-
-      function triggerJsonBackup() {
-        if (!state.meta) state.meta = {};
-        state.meta.lastBackupAt = new Date().toISOString();
-        dismissedBackupBanner = false;
-        saveState();
-        downloadFile('trading-journal-backup.json', JSON.stringify(state, null, 2), 'application/json');
-        renderBackupBanner();
-        showToast('Downloaded JSON backup');
       }
 
       function monthsToCSV(months) {
@@ -2420,12 +2402,6 @@
         }
         return lines.join('\n');
       }
-
-      document.getElementById('btn-banner-backup').addEventListener('click', triggerJsonBackup);
-      document.getElementById('btn-banner-dismiss').addEventListener('click', () => {
-        dismissedBackupBanner = true;
-        renderBackupBanner();
-      });
 
       document.getElementById('btn-csv-month').addEventListener('click', () => {
         const m = getActiveMonth();
@@ -2443,10 +2419,9 @@
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const imported = JSON.parse(reader.result);
-            if (!imported.months || !Array.isArray(imported.months)) throw new Error('Invalid format');
-            state = imported;
-            if (!state.meta) state.meta = { lastBackupAt: null };
+            const migrated = migrateState(JSON.parse(reader.result));
+            if (!migrated) throw new Error('Invalid format');
+            state = migrated;
             saveState();
             renderAll();
             closeModal('modal-export');
@@ -2467,187 +2442,124 @@
         showToast('Journal reset to empty template');
       });
 
-      // PWA Setup: Generate crisp PNG icons (Chrome requires PNG for home screen icons instead of SVG data URIs)
-      function generateAppIconPng(size, maskable = false) {
+      // ==========================================
+      // PWA Support (PNG Icons, Manifest & SW)
+      // ==========================================
+      let deferredInstallPrompt = null;
+
+      function generatePngIconDataUrl(size) {
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
-        const s = size;
+        const r = size * 0.22;
 
-        // Background gradient (deep slate -> emerald-slate tint)
-        const bgGrad = ctx.createLinearGradient(0, 0, s, s);
+        // Rounded square dark slate gradient background
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
         bgGrad.addColorStop(0, '#0f172a');
-        bgGrad.addColorStop(0.65, '#0b252c');
         bgGrad.addColorStop(1, '#064e3b');
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.arcTo(size, 0, size, size, r);
+        ctx.arcTo(size, size, 0, size, r);
+        ctx.arcTo(0, size, 0, 0, r);
+        ctx.arcTo(0, 0, size, 0, r);
+        ctx.closePath();
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
 
-        if (maskable) {
-          ctx.fillStyle = bgGrad;
-          ctx.fillRect(0, 0, s, s);
-        } else {
-          const r = s * 0.22;
+        // Subtle inner grid lines
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.lineWidth = Math.max(1, size * 0.008);
+        [0.32, 0.52, 0.72].forEach(p => {
           ctx.beginPath();
-          ctx.moveTo(r, 0);
-          ctx.lineTo(s - r, 0);
-          ctx.quadraticCurveTo(s, 0, s, r);
-          ctx.lineTo(s, s - r);
-          ctx.quadraticCurveTo(s, s, s - r, s);
-          ctx.lineTo(r, s);
-          ctx.quadraticCurveTo(0, s, 0, s - r);
-          ctx.lineTo(0, r);
-          ctx.quadraticCurveTo(0, 0, r, 0);
-          ctx.closePath();
-          ctx.fillStyle = bgGrad;
-          ctx.fill();
-        }
-
-        // Soft radial emerald glow behind chart
-        const glow = ctx.createRadialGradient(s * 0.65, s * 0.35, s * 0.04, s * 0.55, s * 0.45, s * 0.55);
-        glow.addColorStop(0, 'rgba(16, 185, 129, 0.32)');
-        glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, s, s);
-
-        // Subtle chart grid lines
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-        ctx.lineWidth = Math.max(1, s * 0.008);
-        [0.3, 0.5, 0.7].forEach((pos) => {
-          ctx.beginPath();
-          ctx.moveTo(s * 0.16, s * pos);
-          ctx.lineTo(s * 0.84, s * pos);
+          ctx.moveTo(size * 0.16, size * p);
+          ctx.lineTo(size * 0.84, size * p);
           ctx.stroke();
         });
 
-        // Candlestick bars (background motif)
-        const drawCandle = (xPct, highPct, lowPct, topPct, botPct, color) => {
-          const x = s * xPct;
-          const w = s * 0.075;
-          ctx.strokeStyle = color;
-          ctx.fillStyle = color;
-          ctx.lineWidth = Math.max(2, s * 0.016);
-          ctx.lineCap = 'round';
+        // Stylized candlestick bars
+        const bars = [
+          { x: 0.24, y: 0.56, h: 0.16, w: 0.075, color: '#f43f5e' },
+          { x: 0.39, y: 0.44, h: 0.26, w: 0.075, color: '#10b981' },
+          { x: 0.54, y: 0.36, h: 0.30, w: 0.075, color: '#10b981' },
+          { x: 0.69, y: 0.26, h: 0.38, w: 0.075, color: '#34d399' }
+        ];
+        bars.forEach(b => {
+          const cx = size * (b.x + b.w / 2);
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = Math.max(2, size * 0.018);
           ctx.beginPath();
-          ctx.moveTo(x, s * highPct);
-          ctx.lineTo(x, s * lowPct);
+          ctx.moveTo(cx, size * (b.y - 0.05));
+          ctx.lineTo(cx, size * (b.y + b.h + 0.05));
           ctx.stroke();
-          const bodyH = Math.max(s * 0.04, (botPct - topPct) * s);
-          const rx = x - w / 2;
-          const ry = s * topPct;
-          const cr = w * 0.25;
+          ctx.fillStyle = b.color;
           ctx.beginPath();
-          ctx.roundRect ? ctx.roundRect(rx, ry, w, bodyH, cr) : ctx.rect(rx, ry, w, bodyH);
+          ctx.roundRect(size * b.x, size * b.y, size * b.w, size * b.h, size * 0.018);
           ctx.fill();
-        };
+        });
 
-        drawCandle(0.26, 0.52, 0.79, 0.60, 0.74, 'rgba(244, 63, 94, 0.82)');
-        drawCandle(0.43, 0.44, 0.74, 0.51, 0.67, 'rgba(16, 185, 129, 0.82)');
-        drawCandle(0.60, 0.36, 0.66, 0.42, 0.59, 'rgba(20, 184, 166, 0.85)');
-        drawCandle(0.76, 0.22, 0.54, 0.28, 0.47, 'rgba(52, 211, 153, 0.92)');
-
-        // Bold upward P&L trendline + arrowhead
-        const lineGrad = ctx.createLinearGradient(s * 0.18, s * 0.72, s * 0.82, s * 0.22);
-        lineGrad.addColorStop(0, '#5eead4');
-        lineGrad.addColorStop(1, '#34d399');
-        ctx.strokeStyle = lineGrad;
-        ctx.lineWidth = Math.max(3, s * 0.042);
+        // Glowing upward trend line & arrow head
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(3, size * 0.036);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-
-        ctx.shadowColor = 'rgba(16, 185, 129, 0.55)';
-        ctx.shadowBlur = s * 0.05;
         ctx.beginPath();
-        ctx.moveTo(s * 0.20, s * 0.70);
-        ctx.lineTo(s * 0.41, s * 0.52);
-        ctx.lineTo(s * 0.56, s * 0.60);
-        ctx.lineTo(s * 0.78, s * 0.27);
+        ctx.moveTo(size * 0.20, size * 0.68);
+        ctx.lineTo(size * 0.42, size * 0.48);
+        ctx.lineTo(size * 0.56, size * 0.54);
+        ctx.lineTo(size * 0.80, size * 0.22);
         ctx.stroke();
 
-        // Arrowhead
         ctx.beginPath();
-        ctx.moveTo(s * 0.64, s * 0.27);
-        ctx.lineTo(s * 0.79, s * 0.26);
-        ctx.lineTo(s * 0.78, s * 0.41);
+        ctx.moveTo(size * 0.66, size * 0.22);
+        ctx.lineTo(size * 0.80, size * 0.22);
+        ctx.lineTo(size * 0.80, size * 0.36);
         ctx.stroke();
-        ctx.shadowBlur = 0;
-
-        // Subtle inner rim for non-maskable icons
-        if (!maskable) {
-          const r = s * 0.22;
-          ctx.beginPath();
-          ctx.moveTo(r, 0);
-          ctx.lineTo(s - r, 0);
-          ctx.quadraticCurveTo(s, 0, s, r);
-          ctx.lineTo(s, s - r);
-          ctx.quadraticCurveTo(s, s, s - r, s);
-          ctx.lineTo(r, s);
-          ctx.quadraticCurveTo(0, s, 0, s - r);
-          ctx.lineTo(0, r);
-          ctx.quadraticCurveTo(0, 0, r, 0);
-          ctx.closePath();
-          ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
-          ctx.lineWidth = Math.max(1.5, s * 0.012);
-          ctx.stroke();
-        }
 
         return canvas.toDataURL('image/png');
       }
 
-      const ICON_192_PNG = generateAppIconPng(192, false);
-      const ICON_512_PNG = generateAppIconPng(512, false);
-      const ICON_512_MASKABLE_PNG = generateAppIconPng(512, true);
-
-      const PWA_MANIFEST_OBJ = {
+      const ICON_192_PNG = generatePngIconDataUrl(192);
+      const PWA_MANIFEST = {
         name: 'Personal Trading Journal & P&L Tracker',
         short_name: 'Trading Journal',
-        description: 'Offline-ready personal trading journal, P&L tracker, rule-break analyzer, and risk guardrails.',
+        description: 'Offline-first daily trading journal with P&L analytics, calendar heatmap, cash flow separation, and risk guardrails.',
         start_url: './',
         scope: './',
         display: 'standalone',
-        orientation: 'portrait-primary',
         background_color: '#070b14',
-        theme_color: '#070b14',
+        theme_color: '#0f172a',
         icons: [
-          { src: ICON_192_PNG, sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: ICON_512_PNG, sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: ICON_512_MASKABLE_PNG, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: './icon.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
         ]
       };
 
-      const PWA_SW_SOURCE = `const CACHE_NAME = 'trading-journal-pwa-v1';
-const SHELL_ASSETS = ['./'];
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(SHELL_ASSETS)).then(() => self.skipWaiting()));
+      const PWA_SW_CODE = `const CACHE_NAME = 'trading-journal-v1';
+const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS).catch(() => {})));
+  self.skipWaiting();
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));
+  self.clients.claim();
 });
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const fetchPromise = fetch(e.request).then((res) => {
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      const fetched = fetch(event.request).then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return res;
       }).catch(() => cached);
-      return cached || fetchPromise;
+      return cached || fetched;
     })
   );
 });`;
-
-      let deferredInstallPrompt = null;
-
-      function updatePwaStatusUI(label, cls, note) {
-        const badge = document.getElementById('pwa-status-badge');
-        const noteEl = document.getElementById('pwa-status-note');
-        if (badge) {
-          badge.textContent = label;
-          badge.className = `text-[10px] font-semibold px-2 py-0.5 rounded-md ${cls}`;
-        }
-        if (noteEl && note) noteEl.textContent = note;
-      }
 
       function initPWA() {
         // 0. Attach generated PNG icons to favicon & apple-touch-icon
@@ -2660,100 +2572,81 @@ self.addEventListener('fetch', (e) => {
           console.warn('Icon init skipped:', err);
         }
 
-        // 1. Attach dynamic Web App Manifest via Blob URL
-        try {
-          const manifestBlob = new Blob([JSON.stringify(PWA_MANIFEST_OBJ, null, 2)], { type: 'application/manifest+json' });
-          const manifestUrl = URL.createObjectURL(manifestBlob);
-          const linkEl = document.getElementById('pwa-manifest-link');
-          if (linkEl) linkEl.href = manifestUrl;
-        } catch (err) {
-          console.warn('Manifest blob init skipped:', err);
-        }
+        // 1. Keep static ./manifest.json linked for PWABuilder & Chrome installability
 
         // 2. Detect standalone installed mode
+        const badge = document.getElementById('pwa-status-badge');
+        const note = document.getElementById('pwa-status-note');
+        const installBtn = document.getElementById('btn-pwa-install');
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        if (isStandalone) {
-          updatePwaStatusUI('Installed', 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400', 'Running in standalone full-screen app mode.');
-          const installBtn = document.getElementById('btn-pwa-install');
-          if (installBtn) {
-            installBtn.textContent = 'App Installed';
-            installBtn.disabled = true;
-            installBtn.classList.add('opacity-60', 'cursor-not-allowed');
-          }
-        } else if (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-          updatePwaStatusUI('Ready', 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400', 'Ready to install on your Android home screen and cache for offline use.');
-        } else {
-          updatePwaStatusUI('Local File', 'bg-amber-500/15 text-amber-600 dark:text-amber-400', 'Hosted over HTTPS/localhost is required for offline Service Worker caching. Use the download buttons below if self-hosting.');
+
+        if (isStandalone && badge && note && installBtn) {
+          badge.textContent = 'Installed';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+          note.textContent = 'Running in full-screen standalone app mode.';
+          installBtn.classList.add('hidden');
+        } else if (badge) {
+          badge.textContent = 'Ready';
         }
 
         // 3. Register minimal offline Service Worker when supported
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-          navigator.serviceWorker.register('./sw.js').catch(() => {
-            try {
-              const swBlob = new Blob([PWA_SW_SOURCE], { type: 'text/javascript' });
-              const swUrl = URL.createObjectURL(swBlob);
-              navigator.serviceWorker.register(swUrl).catch(() => {});
-            } catch (_) {}
-          });
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
 
-        // 4. Listen for native Android Chrome install prompt
+        // 4. Listen for browser install prompt
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
           deferredInstallPrompt = e;
-          updatePwaStatusUI('Installable', 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400', 'Tap "Install to Home Screen" below to add this app to your device.');
+          if (badge) {
+            badge.textContent = 'Install Available';
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+          }
         });
 
         window.addEventListener('appinstalled', () => {
           deferredInstallPrompt = null;
-          updatePwaStatusUI('Installed', 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400', 'Installed! Open Trading Journal from your home screen.');
-          showToast('Trading Journal installed to home screen');
+          if (badge) {
+            badge.textContent = 'Installed';
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+          }
+          if (installBtn) installBtn.classList.add('hidden');
+          showToast('Trading Journal installed!');
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+              deferredInstallPrompt.prompt();
+              await deferredInstallPrompt.userChoice;
+              deferredInstallPrompt = null;
+            } else {
+              showToast('In Chrome: tap menu (⋮) → Install app / Add to Home screen');
+            }
+          });
+        }
+
+        document.getElementById('btn-download-sw')?.addEventListener('click', () => {
+          downloadFile('sw.js', PWA_SW_CODE, 'application/javascript');
+          showToast('Downloaded sw.js');
+        });
+        document.getElementById('btn-download-manifest')?.addEventListener('click', () => {
+          downloadFile('manifest.json', JSON.stringify(PWA_MANIFEST, null, 2), 'application/json');
+          showToast('Downloaded manifest.json');
+        });
+        document.getElementById('btn-download-icon')?.addEventListener('click', () => {
+          const pngUrl = generatePngIconDataUrl(512);
+          const a = document.createElement('a');
+          a.href = pngUrl;
+          a.download = 'icon.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('Downloaded icon.png (512×512)');
         });
       }
 
-      document.getElementById('btn-pwa-install').addEventListener('click', async () => {
-        if (deferredInstallPrompt) {
-          deferredInstallPrompt.prompt();
-          const { outcome } = await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
-          if (outcome === 'accepted') showToast('Installing Trading Journal...');
-        } else {
-          showToast('Use Chrome menu (⋮) → Install app / Add to Home screen');
-        }
-      });
-
-      document.getElementById('btn-download-sw').addEventListener('click', () => {
-        downloadFile('sw.js', PWA_SW_SOURCE, 'text/javascript');
-        showToast('Downloaded sw.js');
-      });
-
-      document.getElementById('btn-download-manifest').addEventListener('click', () => {
-        const hostedManifest = {
-          ...PWA_MANIFEST_OBJ,
-          icons: [
-            { src: './icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: './icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-          ]
-        };
-        downloadFile('manifest.json', JSON.stringify(hostedManifest, null, 2), 'application/manifest+json');
-        showToast('Downloaded manifest.json (pair with icon.png)');
-      });
-
-      document.getElementById('btn-download-icon').addEventListener('click', () => {
-        const a = document.createElement('a');
-        a.href = ICON_512_PNG;
-        a.download = 'icon.png';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        showToast('Downloaded icon.png (512×512)');
-      });
-
-      // Initial render
-      window.addEventListener('DOMContentLoaded', () => {
-        initPWA();
-        renderAll();
-      });
+      // Initial render (run once since script is at the end of <body>)
       initPWA();
       renderAll();
     })();
