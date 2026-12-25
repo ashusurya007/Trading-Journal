@@ -1,0 +1,25 @@
+{
+  "name": "Personal Trading Journal & P&L Tracker",
+  "short_name": "Trading Journal",
+  "description": "Offline-ready personal trading journal, P&L tracker, rule-break analyzer, and risk guardrails.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
