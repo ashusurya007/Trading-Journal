@@ -420,12 +420,15 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-sm font-bold">Cash Flow Log</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Deposits &amp; profit withdrawals across all months</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Deposits &amp; profit withdrawals grouped by month</p>
         </div>
-        <button id="btn-cashflow-modal" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-          Add Deposit / Withdrawal
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="cf-fy-select" class="text-xs font-semibold px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 outline-none cursor-pointer"></select>
+          <button id="btn-cashflow-modal" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add Deposit / Withdrawal
+          </button>
+        </div>
       </div>
 
       <!-- Summary Pills -->
@@ -444,10 +447,18 @@
         </div>
       </div>
 
-      <!-- Cash Flow List -->
-      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-        <div id="cashflow-all-list" class="divide-y divide-slate-100 dark:divide-slate-800/70"></div>
-      </section>
+      <!-- Type Filter Pills & Entry Count -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="cf-filter-pills">
+          <button type="button" data-cf-filter="all" class="cf-filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">All</button>
+          <button type="button" data-cf-filter="deposit" class="cf-filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Deposits</button>
+          <button type="button" data-cf-filter="withdrawal" class="cf-filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Withdrawals</button>
+        </div>
+        <span id="cf-entry-count" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">0 entries</span>
+      </div>
+
+      <!-- Cash Flow Grouped by Month -->
+      <section id="cashflow-all-list" class="space-y-3"></section>
     </main>
 
     <!-- ========================================== -->
@@ -1095,6 +1106,8 @@
       let state = loadState();
       let activeView = 'home'; // 'home' | 'months' | 'month-detail' | 'cashflow' | 'settings'
       let selectedFY = null; // e.g. 'FY 2026-27' or 'all'
+      let cfFilterType = 'all'; // 'all' | 'deposit' | 'withdrawal'
+      const cfExpandedOverrides = {}; // { [monthId]: boolean }
       let currentFilter = 'all';
       let showWeekends = true;
       let dismissedBackupBanner = false;
@@ -1794,18 +1807,39 @@
 
       function renderAllCashFlowsView() {
         const listEl = document.getElementById('cashflow-all-list');
-        const allItems = [];
-        let totalDep = 0, totalWd = 0;
+        const currentFY = resolveSelectedFY();
+        populateFYSelect(document.getElementById('cf-fy-select'), currentFY);
+
+        document.querySelectorAll('.cf-filter-pill').forEach(btn => {
+          const active = btn.dataset.cfFilter === cfFilterType;
+          btn.className = `cf-filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition ${
+            active
+              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`;
+        });
+
+        const groupsByMonth = {};
+        let totalDep = 0, totalWd = 0, shownCount = 0;
 
         state.months.forEach(m => {
+          const fy = getFinancialYear(m.year, m.monthIndex);
+          if (currentFY !== 'all' && fy !== currentFY) return;
           (m.cashFlows || []).forEach(cf => {
             const amt = toNum(cf.amount);
             if (cf.type === 'deposit') totalDep += amt;
             else totalWd += amt;
-            allItems.push({ ...cf, monthId: m.id, monthLabel: m.label });
+            if (cfFilterType !== 'all' && cf.type !== cfFilterType) return;
+
+            if (!groupsByMonth[m.id]) {
+              groupsByMonth[m.id] = { monthId: m.id, monthLabel: m.label, fy, dep: 0, wd: 0, items: [] };
+            }
+            if (cf.type === 'deposit') groupsByMonth[m.id].dep += amt;
+            else groupsByMonth[m.id].wd += amt;
+            groupsByMonth[m.id].items.push({ ...cf, monthId: m.id, monthLabel: m.label });
+            shownCount++;
           });
         });
-        allItems.sort((a, b) => b.date.localeCompare(a.date));
 
         const net = totalDep - totalWd;
         document.getElementById('cf-all-deposits').textContent = fmtMoney(totalDep);
@@ -1813,37 +1847,80 @@
         const netEl = document.getElementById('cf-all-net');
         netEl.textContent = fmtMoney(net, true);
         netEl.className = `text-sm sm:text-base font-bold mt-0.5 block ${net > 0 ? 'text-emerald-600 dark:text-emerald-400' : net < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100'}`;
+        const countEl = document.getElementById('cf-entry-count');
+        if (countEl) countEl.textContent = `${shownCount} entr${shownCount === 1 ? 'y' : 'ies'}`;
 
-        if (allItems.length === 0) {
-          listEl.innerHTML = `<div class="text-center py-10 px-4 text-xs text-slate-400">No deposits or withdrawals recorded yet. Tap <strong>Add Deposit / Withdrawal</strong> to log one.</div>`;
+        const monthGroups = Object.values(groupsByMonth).sort((a, b) => b.monthId.localeCompare(a.monthId));
+        if (monthGroups.length === 0) {
+          listEl.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center py-10 px-4 text-xs text-slate-400">${cfFilterType === 'all' ? 'No deposits or withdrawals recorded for this period. Tap <strong>Add Deposit / Withdrawal</strong> to log one.' : `No ${cfFilterType}s found for this period.`}</div>`;
           return;
         }
-        listEl.innerHTML = allItems.map(cf => {
-          const isDep = cf.type === 'deposit';
-          return `
-            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDep ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
-                    ${isDep ? 'Deposit' : 'Withdrawal'}
-                  </span>
-                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">${fmtFullDate(cf.date)}</span>
+
+        listEl.innerHTML = monthGroups.map((g, gIdx) => {
+          g.items.sort((a, b) => b.date.localeCompare(a.date));
+          const gNet = g.dep - g.wd;
+          const isExpanded = cfExpandedOverrides[g.monthId] !== undefined
+            ? cfExpandedOverrides[g.monthId]
+            : (monthGroups.length <= 2 || gIdx === 0);
+          const gNetCls = gNet > 0 ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' : gNet < 0 ? 'text-rose-600 dark:text-rose-400 bg-rose-500/10' : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800';
+
+          const rowsHtml = g.items.map(cf => {
+            const isDep = cf.type === 'deposit';
+            return `
+              <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDep ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
+                      ${isDep ? 'Deposit' : 'Withdrawal'}
+                    </span>
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">${fmtFullDate(cf.date)}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 truncate">${escapeHtml(cf.note) || '—'}</p>
                 </div>
-                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 truncate">${escapeHtml(cf.note) || cf.monthLabel}</p>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-sm font-bold tabular-nums ${isDep ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isDep ? '+' : '−'}${fmtMoney(cf.amount)}</span>
+                  <button type="button" data-cf-edit="${cf.id}" data-cf-month="${cf.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer" title="Edit">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                  </button>
+                  <button type="button" data-cf-del="${cf.id}" data-cf-month="${cf.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-rose-500 cursor-pointer" title="Delete">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-bold tabular-nums ${isDep ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isDep ? '+' : '−'}${fmtMoney(cf.amount)}</span>
-                <button type="button" data-cf-edit="${cf.id}" data-cf-month="${cf.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer" title="Edit">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                </button>
-                <button type="button" data-cf-del="${cf.id}" data-cf-month="${cf.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-rose-500 cursor-pointer" title="Delete">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                </button>
+            `;
+          }).join('');
+
+          return `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+              <button type="button" data-cf-toggle="${g.monthId}" class="w-full px-4 py-3 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-850/80 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition cursor-pointer">
+                <div class="flex items-center gap-2 min-w-0">
+                  <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0" style="transform: rotate(${isExpanded ? '0deg' : '-90deg'})" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                  <span class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${g.monthLabel}</span>
+                  <span class="text-[10px] font-medium text-slate-400 shrink-0">${g.items.length} entr${g.items.length === 1 ? 'y' : 'ies'}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 tabular-nums">
+                  <span class="hidden sm:inline text-[10px] text-slate-400">+${fmtMoney(g.dep)} / −${fmtMoney(g.wd)}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${gNetCls}">${fmtMoney(gNet, true)}</span>
+                </div>
+              </button>
+              <div class="${isExpanded ? 'block' : 'hidden'} divide-y divide-slate-100 dark:divide-slate-800/70 border-t border-slate-200/80 dark:border-slate-800">
+                ${rowsHtml}
               </div>
             </div>
           `;
         }).join('');
 
+        listEl.querySelectorAll('[data-cf-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mId = btn.dataset.cfToggle;
+            const gIdx = monthGroups.findIndex(g => g.monthId === mId);
+            const currentlyExpanded = cfExpandedOverrides[mId] !== undefined
+              ? cfExpandedOverrides[mId]
+              : (monthGroups.length <= 2 || gIdx === 0);
+            cfExpandedOverrides[mId] = !currentlyExpanded;
+            renderAllCashFlowsView();
+          });
+        });
         listEl.querySelectorAll('[data-cf-edit]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeMonthId = btn.dataset.cfMonth;
@@ -2814,6 +2891,16 @@
       document.getElementById('months-fy-select').addEventListener('change', (e) => {
         selectedFY = e.target.value;
         renderAll();
+      });
+      document.getElementById('cf-fy-select').addEventListener('change', (e) => {
+        selectedFY = e.target.value;
+        renderAll();
+      });
+      document.querySelectorAll('.cf-filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cfFilterType = btn.dataset.cfFilter;
+          renderAllCashFlowsView();
+        });
       });
       document.getElementById('btn-header-back').addEventListener('click', () => switchView('months'));
       document.getElementById('home-btn-see-months').addEventListener('click', () => switchView('months'));
