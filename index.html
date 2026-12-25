@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Trading Journal" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='40' fill='url(%23g)'/%3E%3Cpath d='M36 128l36-36 28 28 56-56m0 0h-36m36 0v36' fill='none' stroke='%23ffffff' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='40' fill='url(%23g)'/%3E%3Cpath d='M36 128l36-36 28 28 56-56m0 0h-36m36 0v36' fill='none' stroke='%23ffffff' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" id="app-favicon" type="image/png" />
+  <link rel="apple-touch-icon" id="app-apple-icon" />
   <link rel="manifest" id="pwa-manifest-link" />
   <title>Personal Trading Journal &amp; P&amp;L Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -425,9 +425,12 @@
           <button id="btn-download-manifest" type="button" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
             manifest.json
           </button>
+          <button id="btn-download-icon" type="button" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
+            icon.png
+          </button>
         </div>
         <p class="text-[10px] text-slate-400 dark:text-slate-500">
-          Tip: On Android Chrome, tap the menu (⋮) &rarr; <strong>Add to Home screen</strong> / <strong>Install app</strong>. If self-hosting, place <code class="px-1 rounded bg-slate-200/70 dark:bg-slate-800">sw.js</code> and <code class="px-1 rounded bg-slate-200/70 dark:bg-slate-800">manifest.json</code> beside your HTML file.
+          Tip: On Android Chrome, tap the menu (⋮) &rarr; <strong>Add to Home screen</strong> / <strong>Install app</strong>. If self-hosting, place <code class="px-1 rounded bg-slate-200/70 dark:bg-slate-800">sw.js</code>, <code class="px-1 rounded bg-slate-200/70 dark:bg-slate-800">manifest.json</code>, and <code class="px-1 rounded bg-slate-200/70 dark:bg-slate-800">icon.png</code> beside your HTML file.
         </p>
       </section>
 
@@ -2343,21 +2346,21 @@
         renderTable(getActiveMonth());
       });
 
-      // Sample Data button (only allowed when journal is completely empty)
+      // Sample Data button (disabled when journal already has user data)
       document.getElementById('btn-load-sample').addEventListener('click', () => {
         if (hasJournalData()) {
-          showToast('Disabled — clear existing data before loading sample data');
+          showToast('Sample data is disabled because your journal already has data');
           return;
         }
         const m = getActiveMonth();
         const samples = [
           { idx: 3, t1: 450, t2: 320, taxes: 42, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Clean breakout' },
           { idx: 4, t1: -280, t2: 610, taxes: 38, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Held runner' },
-          { idx: 5, t1: -520, t2: -340, t3: -190, taxes: 65, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'Revenge trading', remark: 'Should stop after 2 losses' },
+          { idx: 5, t1: -520, t2: -340, t3: -190, taxes: 65, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'Revenge Trading', remark: 'Should stop after 2 losses' },
           { idx: 6, t1: 780, taxes: 25, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Single A+ setup' },
           { idx: 7, t1: 240, t2: -110, taxes: 32, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Choppy afternoon' },
           { idx: 10, t1: 920, t2: 410, taxes: 54, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Strong trend day' },
-          { idx: 11, t1: -410, t2: 180, taxes: 39, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'Entered early', remark: 'FOMO entry' }
+          { idx: 11, t1: -410, t2: 180, taxes: 39, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'Entered Early', remark: 'FOMO entry' }
         ];
         samples.forEach(s => {
           if (m.days[s.idx]) {
@@ -2386,10 +2389,22 @@
         const blob = new Blob([content], { type });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = filename;
-        document.body.appendChild(a); a.click();
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+      }
+
+      function triggerJsonBackup() {
+        if (!state.meta) state.meta = {};
+        state.meta.lastBackupAt = new Date().toISOString();
+        dismissedBackupBanner = false;
+        saveState();
+        downloadFile('trading-journal-backup.json', JSON.stringify(state, null, 2), 'application/json');
+        renderBackupBanner();
+        showToast('Downloaded JSON backup');
       }
 
       function monthsToCSV(months) {
@@ -2406,6 +2421,12 @@
         return lines.join('\n');
       }
 
+      document.getElementById('btn-banner-backup').addEventListener('click', triggerJsonBackup);
+      document.getElementById('btn-banner-dismiss').addEventListener('click', () => {
+        dismissedBackupBanner = true;
+        renderBackupBanner();
+      });
+
       document.getElementById('btn-csv-month').addEventListener('click', () => {
         const m = getActiveMonth();
         downloadFile(`trading-journal-${m.id}.csv`, monthsToCSV([m]), 'text/csv');
@@ -2415,23 +2436,7 @@
         downloadFile('trading-journal-all-months.csv', monthsToCSV(state.months), 'text/csv');
         showToast('Exported all months CSV');
       });
-
-      function downloadJsonBackup() {
-        downloadFile('trading-journal-backup.json', JSON.stringify(state, null, 2), 'application/json');
-        if (!state.meta) state.meta = {};
-        state.meta.lastBackupAt = new Date().toISOString();
-        dismissedBackupBanner = false;
-        saveState();
-        renderBackupBanner();
-        showToast('Downloaded JSON backup');
-      }
-
-      document.getElementById('btn-json-export').addEventListener('click', downloadJsonBackup);
-      document.getElementById('btn-banner-backup').addEventListener('click', downloadJsonBackup);
-      document.getElementById('btn-banner-dismiss').addEventListener('click', () => {
-        dismissedBackupBanner = true;
-        renderBackupBanner();
-      });
+      document.getElementById('btn-json-export').addEventListener('click', triggerJsonBackup);
       document.getElementById('input-json-import').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -2441,6 +2446,7 @@
             const imported = JSON.parse(reader.result);
             if (!imported.months || !Array.isArray(imported.months)) throw new Error('Invalid format');
             state = imported;
+            if (!state.meta) state.meta = { lastBackupAt: null };
             saveState();
             renderAll();
             closeModal('modal-export');
@@ -2454,14 +2460,142 @@
       });
       document.getElementById('btn-reset-all').addEventListener('click', () => {
         state = createDefaultState();
+        dismissedBackupBanner = false;
         saveState();
         renderAll();
         closeModal('modal-export');
         showToast('Journal reset to empty template');
       });
 
-      // PWA Setup: Dynamic Web Manifest + Minimal Offline Service Worker
-      const PWA_ICON_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='40' fill='url(%23g)'/%3E%3Cpath d='M36 128l36-36 28 28 56-56m0 0h-36m36 0v36' fill='none' stroke='%23ffffff' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+      // PWA Setup: Generate crisp PNG icons (Chrome requires PNG for home screen icons instead of SVG data URIs)
+      function generateAppIconPng(size, maskable = false) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const s = size;
+
+        // Background gradient (deep slate -> emerald-slate tint)
+        const bgGrad = ctx.createLinearGradient(0, 0, s, s);
+        bgGrad.addColorStop(0, '#0f172a');
+        bgGrad.addColorStop(0.65, '#0b252c');
+        bgGrad.addColorStop(1, '#064e3b');
+
+        if (maskable) {
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, s, s);
+        } else {
+          const r = s * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(s - r, 0);
+          ctx.quadraticCurveTo(s, 0, s, r);
+          ctx.lineTo(s, s - r);
+          ctx.quadraticCurveTo(s, s, s - r, s);
+          ctx.lineTo(r, s);
+          ctx.quadraticCurveTo(0, s, 0, s - r);
+          ctx.lineTo(0, r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.closePath();
+          ctx.fillStyle = bgGrad;
+          ctx.fill();
+        }
+
+        // Soft radial emerald glow behind chart
+        const glow = ctx.createRadialGradient(s * 0.65, s * 0.35, s * 0.04, s * 0.55, s * 0.45, s * 0.55);
+        glow.addColorStop(0, 'rgba(16, 185, 129, 0.32)');
+        glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, s, s);
+
+        // Subtle chart grid lines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = Math.max(1, s * 0.008);
+        [0.3, 0.5, 0.7].forEach((pos) => {
+          ctx.beginPath();
+          ctx.moveTo(s * 0.16, s * pos);
+          ctx.lineTo(s * 0.84, s * pos);
+          ctx.stroke();
+        });
+
+        // Candlestick bars (background motif)
+        const drawCandle = (xPct, highPct, lowPct, topPct, botPct, color) => {
+          const x = s * xPct;
+          const w = s * 0.075;
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = Math.max(2, s * 0.016);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x, s * highPct);
+          ctx.lineTo(x, s * lowPct);
+          ctx.stroke();
+          const bodyH = Math.max(s * 0.04, (botPct - topPct) * s);
+          const rx = x - w / 2;
+          const ry = s * topPct;
+          const cr = w * 0.25;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(rx, ry, w, bodyH, cr) : ctx.rect(rx, ry, w, bodyH);
+          ctx.fill();
+        };
+
+        drawCandle(0.26, 0.52, 0.79, 0.60, 0.74, 'rgba(244, 63, 94, 0.82)');
+        drawCandle(0.43, 0.44, 0.74, 0.51, 0.67, 'rgba(16, 185, 129, 0.82)');
+        drawCandle(0.60, 0.36, 0.66, 0.42, 0.59, 'rgba(20, 184, 166, 0.85)');
+        drawCandle(0.76, 0.22, 0.54, 0.28, 0.47, 'rgba(52, 211, 153, 0.92)');
+
+        // Bold upward P&L trendline + arrowhead
+        const lineGrad = ctx.createLinearGradient(s * 0.18, s * 0.72, s * 0.82, s * 0.22);
+        lineGrad.addColorStop(0, '#5eead4');
+        lineGrad.addColorStop(1, '#34d399');
+        ctx.strokeStyle = lineGrad;
+        ctx.lineWidth = Math.max(3, s * 0.042);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.shadowColor = 'rgba(16, 185, 129, 0.55)';
+        ctx.shadowBlur = s * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.20, s * 0.70);
+        ctx.lineTo(s * 0.41, s * 0.52);
+        ctx.lineTo(s * 0.56, s * 0.60);
+        ctx.lineTo(s * 0.78, s * 0.27);
+        ctx.stroke();
+
+        // Arrowhead
+        ctx.beginPath();
+        ctx.moveTo(s * 0.64, s * 0.27);
+        ctx.lineTo(s * 0.79, s * 0.26);
+        ctx.lineTo(s * 0.78, s * 0.41);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Subtle inner rim for non-maskable icons
+        if (!maskable) {
+          const r = s * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(r, 0);
+          ctx.lineTo(s - r, 0);
+          ctx.quadraticCurveTo(s, 0, s, r);
+          ctx.lineTo(s, s - r);
+          ctx.quadraticCurveTo(s, s, s - r, s);
+          ctx.lineTo(r, s);
+          ctx.quadraticCurveTo(0, s, 0, s - r);
+          ctx.lineTo(0, r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.closePath();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+          ctx.lineWidth = Math.max(1.5, s * 0.012);
+          ctx.stroke();
+        }
+
+        return canvas.toDataURL('image/png');
+      }
+
+      const ICON_192_PNG = generateAppIconPng(192, false);
+      const ICON_512_PNG = generateAppIconPng(512, false);
+      const ICON_512_MASKABLE_PNG = generateAppIconPng(512, true);
+
       const PWA_MANIFEST_OBJ = {
         name: 'Personal Trading Journal & P&L Tracker',
         short_name: 'Trading Journal',
@@ -2473,8 +2607,9 @@
         background_color: '#070b14',
         theme_color: '#070b14',
         icons: [
-          { src: PWA_ICON_SVG, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-          { src: PWA_ICON_SVG, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          { src: ICON_192_PNG, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: ICON_512_PNG, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: ICON_512_MASKABLE_PNG, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       };
 
@@ -2515,6 +2650,16 @@ self.addEventListener('fetch', (e) => {
       }
 
       function initPWA() {
+        // 0. Attach generated PNG icons to favicon & apple-touch-icon
+        try {
+          const favEl = document.getElementById('app-favicon');
+          const appleEl = document.getElementById('app-apple-icon');
+          if (favEl) favEl.href = ICON_192_PNG;
+          if (appleEl) appleEl.href = ICON_192_PNG;
+        } catch (err) {
+          console.warn('Icon init skipped:', err);
+        }
+
         // 1. Attach dynamic Web App Manifest via Blob URL
         try {
           const manifestBlob = new Blob([JSON.stringify(PWA_MANIFEST_OBJ, null, 2)], { type: 'application/manifest+json' });
@@ -2583,8 +2728,25 @@ self.addEventListener('fetch', (e) => {
       });
 
       document.getElementById('btn-download-manifest').addEventListener('click', () => {
-        downloadFile('manifest.json', JSON.stringify(PWA_MANIFEST_OBJ, null, 2), 'application/manifest+json');
-        showToast('Downloaded manifest.json');
+        const hostedManifest = {
+          ...PWA_MANIFEST_OBJ,
+          icons: [
+            { src: './icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: './icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          ]
+        };
+        downloadFile('manifest.json', JSON.stringify(hostedManifest, null, 2), 'application/manifest+json');
+        showToast('Downloaded manifest.json (pair with icon.png)');
+      });
+
+      document.getElementById('btn-download-icon').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = ICON_512_PNG;
+        a.download = 'icon.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('Downloaded icon.png (512×512)');
       });
 
       // Initial render
