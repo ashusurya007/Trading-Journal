@@ -190,6 +190,25 @@
       <!-- Secondary Stats Strip -->
       <section id="stats-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></section>
 
+      <!-- P&L Calendar Heatmap (Inside Month Detail) -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold">P&amp;L Calendar Heatmap</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tap any date to log or edit trades</p>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80"></span>Profit</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/80"></span>Loss</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200 dark:bg-slate-800"></span>No trade</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendar-heatmap-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+      </section>
+
       <!-- Visual Charts Section -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
@@ -220,6 +239,22 @@
           </div>
           <div class="relative h-40 w-full flex-1 flex items-center justify-center"><canvas id="chart-rules"></canvas></div>
           <div id="rule-impact-summary" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] flex flex-col gap-1 text-slate-500 dark:text-slate-400 tabular-nums"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="mb-3">
+            <h2 class="text-sm font-semibold">Performance by Day of Week</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L grouped by Mon&ndash;Fri</p>
+          </div>
+          <div class="relative h-48 w-full"><canvas id="chart-dow"></canvas></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+          <div class="mb-3">
+            <h2 class="text-sm font-semibold">Rule Break Cost Breakdown</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L by rule break reason</p>
+          </div>
+          <div class="relative h-48 w-full"><canvas id="chart-rule-breaks"></canvas></div>
         </div>
       </section>
 
@@ -451,7 +486,18 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Rule Break Reason</label>
-            <input type="text" id="md-reason" placeholder="e.g. Overtraded, moved SL..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <select id="md-reason-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="">— None —</option>
+              <option value="Revenge Trading">Revenge Trading</option>
+              <option value="FOMO">FOMO</option>
+              <option value="Cluttered Mind">Cluttered Mind</option>
+              <option value="Overtrading">Overtrading</option>
+              <option value="Moved Stop Loss">Moved Stop Loss</option>
+              <option value="Entered Early">Entered Early</option>
+              <option value="Ignored Setup">Ignored Setup</option>
+              <option value="Others">Others (custom)...</option>
+            </select>
+            <input type="text" id="md-reason" placeholder="Describe custom reason..." class="hidden mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Remark</label>
@@ -653,21 +699,31 @@
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-24 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 text-center sm:text-left z-[60] hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg transition-all"></div>
 
+  <datalist id="rule-break-presets">
+    <option value="Revenge Trading"></option>
+    <option value="FOMO"></option>
+    <option value="Cluttered Mind"></option>
+    <option value="Overtrading"></option>
+    <option value="Moved Stop Loss"></option>
+    <option value="Entered Early"></option>
+    <option value="Ignored Setup"></option>
+  </datalist>
+
   <script>
     (function () {
       const STORAGE_KEY = 'trading_journal_app_v1';
       const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const RULE_BREAK_PRESETS = ['Revenge Trading', 'FOMO', 'Cluttered Mind', 'Overtrading', 'Moved Stop Loss', 'Entered Early', 'Ignored Setup'];
 
-      // Helper: create blank day entries for a given year & month (0-indexed)
       function createMonthDays(year, monthIndex) {
-        const count = new Date(year, monthIndex + 1, 0).getDate();
+        const numDays = new Date(year, monthIndex + 1, 0).getDate();
         const days = [];
-        for (let d = 1; d <= count; d++) {
+        for (let d = 1; d <= numDays; d++) {
           const dt = new Date(year, monthIndex, d);
-          const iso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dateStr = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           days.push({
-            date: iso,
+            date: dateStr,
             dayName: DAY_NAMES[dt.getDay()],
             isWeekend: dt.getDay() === 0 || dt.getDay() === 6,
             t1: '',
@@ -711,6 +767,8 @@
       let chartEquity = null;
       let chartDaily = null;
       let chartRules = null;
+      let chartDow = null;
+      let chartRuleBreaks = null;
 
       function loadState() {
         try {
@@ -814,6 +872,10 @@
           let rulesYes = 0, rulesNo = 0, discYes = 0, discNo = 0;
           let rulesYesPnL = 0, rulesNoPnL = 0;
           let discYesPnL = 0, discNoPnL = 0;
+          let curStreakType = 'none', curStreakCount = 0;
+          let bestWinStreak = 0, bestLossStreak = 0;
+          const dowPnL = [0, 0, 0, 0, 0]; // Mon..Fri
+          const ruleBreakCosts = {};
 
           // Separate Trading Equity (pure strategy) vs Actual Account Balance (incl. deposits & withdrawals)
           const equitySeries = [initialCap];
@@ -836,16 +898,36 @@
 
             if (c.isTradingDay) {
               tradingDays++;
-              if (c.net > 0) { wins++; totalWinAmt += c.net; }
-              else if (c.net < 0) { losses++; totalLossAmt += c.net; }
+              if (c.net > 0) {
+                wins++; totalWinAmt += c.net;
+                if (curStreakType === 'win') curStreakCount++;
+                else { curStreakType = 'win'; curStreakCount = 1; }
+                if (curStreakCount > bestWinStreak) bestWinStreak = curStreakCount;
+              } else if (c.net < 0) {
+                losses++; totalLossAmt += c.net;
+                if (curStreakType === 'loss') curStreakCount++;
+                else { curStreakType = 'loss'; curStreakCount = 1; }
+                if (curStreakCount > bestLossStreak) bestLossStreak = curStreakCount;
+              }
               if (bestDay === null || c.net > bestDay.net) bestDay = { date: d.date, net: c.net };
               if (worstDay === null || c.net < worstDay.net) worstDay = { date: d.date, net: c.net };
+
+              // Day of week Net P&L (Mon=1 .. Fri=5)
+              const dowIdx = new Date(d.date + 'T00:00:00').getDay();
+              if (dowIdx >= 1 && dowIdx <= 5) dowPnL[dowIdx - 1] += c.net;
             }
 
             if (d.rulesFollowed === 'Yes') { rulesYes++; rulesYesPnL += c.net; }
             else if (d.rulesFollowed === 'No') { rulesNo++; rulesNoPnL += c.net; }
             if (d.disciplineFollowed === 'Yes') { discYes++; discYesPnL += c.net; }
             else if (d.disciplineFollowed === 'No') { discNo++; discNoPnL += c.net; }
+
+            // Aggregate Rule Break Reason costs
+            const reasonKey = (d.ruleBreakReason || '').trim();
+            if (reasonKey || d.rulesFollowed === 'No') {
+              const label = reasonKey || 'Unspecified rule break';
+              ruleBreakCosts[label] = (ruleBreakCosts[label] || 0) + c.net;
+            }
 
             runningTradingEquity += c.net;
             if (runningTradingEquity > peakTradingEquity) peakTradingEquity = runningTradingEquity;
@@ -875,6 +957,9 @@
           const winRate = tradingDays > 0 ? (wins / tradingDays) * 100 : 0;
           const avgWin = wins > 0 ? totalWinAmt / wins : 0;
           const avgLoss = losses > 0 ? totalLossAmt / losses : 0;
+          const lossRate = tradingDays > 0 ? (losses / tradingDays) : 0;
+          const payoffRatio = avgLoss !== 0 ? (avgWin / Math.abs(avgLoss)) : null;
+          const expectancy = tradingDays > 0 ? ((winRate / 100) * avgWin) - (lossRate * Math.abs(avgLoss)) : 0;
           const rulesTotal = rulesYes + rulesNo;
           const discTotal = discYes + discNo;
 
@@ -886,6 +971,8 @@
             initialCap, autoCap, isManualCap, afterPnL, sumGross, sumTrades, sumBrokerage, sumTaxes, sumNet,
             totalDeposits, totalWithdrawals, netCashFlow,
             drawdownPct, tradingDays, wins, losses, winRate, avgWin, avgLoss,
+            payoffRatio, expectancy, curStreakType, curStreakCount, bestWinStreak, bestLossStreak,
+            dowPnL, ruleBreakCosts,
             bestDay, worstDay, rulesYes, rulesNo, discYes, discNo,
             rulesPct: rulesTotal > 0 ? (rulesYes / rulesTotal) * 100 : null,
             discPct: discTotal > 0 ? (discYes / discTotal) * 100 : null,
@@ -986,6 +1073,7 @@
           renderMonthTabs(computed);
           renderKPIs(stats, computed.yearlyNet);
           renderSecondaryStats(stats);
+          renderCalendarHeatmap(activeMonth);
           renderFilterPills();
           renderTable(activeMonth);
           renderCharts(stats);
@@ -1249,11 +1337,33 @@
       }
 
       function renderSecondaryStats(s) {
+        const curStreakLabel = s.curStreakType === 'win'
+          ? `${s.curStreakCount}W`
+          : s.curStreakType === 'loss'
+            ? `${s.curStreakCount}L`
+            : '—';
+        const curStreakCls = s.curStreakType === 'win'
+          ? 'text-emerald-600 dark:text-emerald-400'
+          : s.curStreakType === 'loss'
+            ? 'text-rose-600 dark:text-rose-400'
+            : 'text-slate-800 dark:text-slate-100';
+        const payoffText = s.payoffRatio !== null
+          ? `${s.payoffRatio.toFixed(2)} : 1`
+          : (s.avgWin > 0 ? '∞' : '—');
+        const expCls = s.expectancy > 0
+          ? 'text-emerald-600 dark:text-emerald-400'
+          : s.expectancy < 0
+            ? 'text-rose-600 dark:text-rose-400'
+            : 'text-slate-800 dark:text-slate-100';
+
         const items = [
           { label: 'Win Rate', value: `${s.winRate.toFixed(1)}%`, sub: `${s.wins}W / ${s.losses}L` },
           { label: 'Trading Days', value: `${s.tradingDays}`, sub: `${s.sumTrades} total trades` },
           { label: 'Avg Win', value: fmtMoney(s.avgWin), sub: 'Per green day', cls: 'text-emerald-600 dark:text-emerald-400' },
           { label: 'Avg Loss', value: fmtMoney(s.avgLoss), sub: 'Per red day', cls: 'text-rose-600 dark:text-rose-400' },
+          { label: 'Payoff Ratio', value: payoffText, sub: 'Avg Win : |Avg Loss|', cls: s.payoffRatio !== null && s.payoffRatio >= 1 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100' },
+          { label: 'Expectancy / Day', value: s.tradingDays > 0 ? fmtMoney(s.expectancy, true) : '—', sub: 'Avg expected return', cls: expCls },
+          { label: 'Current Streak', value: curStreakLabel, sub: `Best: ${s.bestWinStreak}W · ${s.bestLossStreak}L`, cls: curStreakCls },
           { label: 'Best Day', value: s.bestDay ? fmtMoney(s.bestDay.net, true) : '—', sub: s.bestDay ? s.bestDay.date.slice(5) : 'No trades', cls: 'text-emerald-600 dark:text-emerald-400' },
           { label: 'Worst Day', value: s.worstDay ? fmtMoney(s.worstDay.net, true) : '—', sub: s.worstDay ? s.worstDay.date.slice(5) : 'No trades', cls: 'text-rose-600 dark:text-rose-400' },
           { label: 'Rules / Disc.', value: `${s.rulesPct !== null ? s.rulesPct.toFixed(0) + '%' : '—'} / ${s.discPct !== null ? s.discPct.toFixed(0) + '%' : '—'}`, sub: `${s.rulesYes}Y · ${s.rulesNo}N rules` }
@@ -1265,6 +1375,57 @@
             <span class="text-[10px] text-slate-400 truncate">${it.sub}</span>
           </div>
         `).join('');
+      }
+
+      function fmtCompactMoney(val) {
+        const cur = state.settings.currency || '₹';
+        const n = Number(val) || 0;
+        const sign = n > 0 ? '+' : n < 0 ? '-' : '';
+        const abs = Math.abs(n);
+        if (abs >= 1000) return `${sign}${cur}${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+        return `${sign}${cur}${Math.round(abs)}`;
+      }
+
+      function renderCalendarHeatmap(month) {
+        const grid = document.getElementById('calendar-heatmap-grid');
+        if (!grid) return;
+        const firstDayOfWeek = new Date(month.year, month.monthIndex, 1).getDay();
+        const cells = [];
+
+        // Leading blank slots before the 1st of the month
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          cells.push(`<div class="h-12 sm:h-14 rounded-xl bg-transparent"></div>`);
+        }
+
+        month.days.forEach((d, idx) => {
+          const c = computeDay(d);
+          const dayNum = parseInt(d.date.slice(8), 10);
+          let tileCls = 'bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-slate-200/70 dark:border-slate-700/50';
+          let pnlLabel = '';
+
+          if (c.isTradingDay) {
+            if (c.net > 0) {
+              tileCls = 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/35';
+            } else if (c.net < 0) {
+              tileCls = 'bg-rose-500/15 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/35';
+            } else {
+              tileCls = 'bg-slate-200/80 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600';
+            }
+            pnlLabel = `<span class="text-[9px] sm:text-[10px] font-bold tabular-nums leading-none truncate max-w-full">${fmtCompactMoney(c.net)}</span>`;
+          }
+
+          cells.push(`
+            <button type="button" data-cal-idx="${idx}" class="h-12 sm:h-14 rounded-xl border ${tileCls} flex flex-col items-center justify-center gap-0.5 px-0.5 active:scale-95 transition cursor-pointer hover:brightness-95 dark:hover:brightness-110">
+              <span class="text-[10px] sm:text-[11px] font-semibold leading-none">${dayNum}</span>
+              ${pnlLabel}
+            </button>
+          `);
+        });
+
+        grid.innerHTML = cells.join('');
+        grid.querySelectorAll('[data-cal-idx]').forEach(btn => {
+          btn.addEventListener('click', () => openDayModal(parseInt(btn.dataset.calIdx, 10)));
+        });
       }
 
       function renderMonthTabs(computed) {
@@ -1444,7 +1605,7 @@
               <td class="px-1 py-1"><input type="number" step="any" data-field="taxes" value="${d.taxes}" placeholder="0" class="cell-input text-right tabular-nums" /></td>
               <td class="px-2 py-1.5 text-right tabular-nums ${netCls}">${c.isTradingDay || c.taxes > 0 ? fmtMoney(c.net, true) : '—'}</td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="afterRuleBreak" value="${d.afterRuleBreak}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
-              <td class="px-1 py-1"><input type="text" data-field="ruleBreakReason" value="${escapeHtml(d.ruleBreakReason)}" placeholder="Reason..." class="cell-input" /></td>
+              <td class="px-1 py-1"><input type="text" list="rule-break-presets" data-field="ruleBreakReason" value="${escapeHtml(d.ruleBreakReason)}" placeholder="Reason..." class="cell-input" /></td>
               <td class="px-1 py-1 text-center">
                 <select data-field="rulesFollowed" class="cell-input text-center text-[11px] font-medium ${d.rulesFollowed === 'Yes' ? 'text-emerald-600 dark:text-emerald-400' : d.rulesFollowed === 'No' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}">
                   <option value="" ${d.rulesFollowed === '' ? 'selected' : ''}>—</option>
@@ -1624,6 +1785,57 @@
           <div class="flex justify-between"><span>Rules Yes / No P&amp;L:</span><span><strong class="${s.rulesYesPnL >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtMoney(s.rulesYesPnL, true)}</strong> / <strong class="${s.rulesNoPnL >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtMoney(s.rulesNoPnL, true)}</strong></span></div>
           <div class="flex justify-between"><span>Disc. Yes / No P&amp;L:</span><span><strong class="${s.discYesPnL >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtMoney(s.discYesPnL, true)}</strong> / <strong class="${s.discNoPnL >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtMoney(s.discNoPnL, true)}</strong></span></div>
         `;
+
+        // Performance by Day of Week (Mon-Fri Bar Chart)
+        if (chartDow) chartDow.destroy();
+        const dowVals = (s.dowPnL || [0, 0, 0, 0, 0]).map(v => Number(v.toFixed(2)));
+        chartDow = new Chart(document.getElementById('chart-dow'), {
+          type: 'bar',
+          data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+            datasets: [{
+              label: 'Net P&L',
+              data: dowVals,
+              backgroundColor: dowVals.map(v => v >= 0 ? 'rgba(16,185,129,0.85)' : 'rgba(244,63,94,0.85)'),
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+              y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } }
+            }
+          }
+        });
+
+        // Rule Break Cost Breakdown (Horizontal Bar Chart)
+        if (chartRuleBreaks) chartRuleBreaks.destroy();
+        const rbEntries = Object.entries(s.ruleBreakCosts || {}).sort((a, b) => a[1] - b[1]);
+        const rbLabels = rbEntries.length ? rbEntries.map(e => e[0]) : ['No rule breaks logged'];
+        const rbValues = rbEntries.length ? rbEntries.map(e => Number(e[1].toFixed(2))) : [0];
+        chartRuleBreaks = new Chart(document.getElementById('chart-rule-breaks'), {
+          type: 'bar',
+          data: {
+            labels: rbLabels,
+            datasets: [{
+              label: 'Net P&L',
+              data: rbValues,
+              backgroundColor: rbValues.map(v => v < 0 ? 'rgba(244,63,94,0.85)' : v > 0 ? 'rgba(16,185,129,0.85)' : 'rgba(148,163,184,0.4)'),
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } },
+              y: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } }
+            }
+          }
+        });
       }
 
       // Modal Helpers
@@ -1642,6 +1854,39 @@
         btn.addEventListener('click', () => closeModal(btn.dataset.close));
       });
 
+      function syncReasonModalUI(reasonVal) {
+        const val = (reasonVal || '').trim();
+        const selEl = document.getElementById('md-reason-select');
+        const customEl = document.getElementById('md-reason');
+        if (!val) {
+          selEl.value = '';
+          customEl.value = '';
+          customEl.classList.add('hidden');
+          return;
+        }
+        const matched = RULE_BREAK_PRESETS.find(p => p.toLowerCase() === val.toLowerCase());
+        if (matched) {
+          selEl.value = matched;
+          customEl.value = '';
+          customEl.classList.add('hidden');
+        } else {
+          selEl.value = 'Others';
+          customEl.value = val;
+          customEl.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('md-reason-select').addEventListener('change', (e) => {
+        const customEl = document.getElementById('md-reason');
+        if (e.target.value === 'Others') {
+          customEl.classList.remove('hidden');
+          customEl.focus();
+        } else {
+          customEl.classList.add('hidden');
+          customEl.value = '';
+        }
+      });
+
       function populateDayModal(dayIdx) {
         const m = getActiveMonth();
         const d = m.days[dayIdx];
@@ -1657,7 +1902,7 @@
         document.getElementById('md-after-rule').value = d.afterRuleBreak;
         document.getElementById('md-rules').value = d.rulesFollowed;
         document.getElementById('md-discipline').value = d.disciplineFollowed;
-        document.getElementById('md-reason').value = d.ruleBreakReason;
+        syncReasonModalUI(d.ruleBreakReason);
         document.getElementById('md-remark').value = d.remark;
         updateLiveDayPreview();
       }
@@ -1718,7 +1963,10 @@
         d.afterRuleBreak = document.getElementById('md-after-rule').value;
         d.rulesFollowed = document.getElementById('md-rules').value;
         d.disciplineFollowed = document.getElementById('md-discipline').value;
-        d.ruleBreakReason = document.getElementById('md-reason').value.trim();
+        const selectedReason = document.getElementById('md-reason-select').value;
+        d.ruleBreakReason = selectedReason === 'Others'
+          ? document.getElementById('md-reason').value.trim()
+          : selectedReason;
         d.remark = document.getElementById('md-remark').value.trim();
         saveState();
         renderAll();
