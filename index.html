@@ -74,6 +74,69 @@
     #daily-trade-log-section.table-compact td { padding-top: 0.15rem !important; padding-bottom: 0.15rem !important; }
     #daily-trade-log-section.table-compact .cell-input { padding: 0.15rem 0.35rem; font-size: 11px; }
     #daily-trade-log-section.table-compact thead th { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+
+    /* 1. Modal & Bottom-Sheet Transitions */
+    @keyframes backdropFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes sheetSlideUp { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes modalZoomIn { from { opacity: 0; transform: scale(0.95) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-open { animation: backdropFadeIn 0.2s ease-out both; }
+    .modal-open > div { animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @media (min-width: 640px) {
+      .modal-open > div { animation: modalZoomIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    }
+
+    /* 2. Toast Slide-In & Countdown Progress Bar */
+    @keyframes toastSlideIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toastCountdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    .toast-enter { animation: toastSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    #toast-progress {
+      transform-origin: left center;
+      animation: toastCountdown var(--toast-duration, 2400ms) linear forwards;
+    }
+
+    /* 3. Subtle Card & Calendar Tile Stagger */
+    @keyframes cardPopIn { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .stagger-item {
+      animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--i, 0) * 18ms);
+    }
+
+    /* 4. Smooth Collapsible Accordions */
+    .accordion-wrap {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    .accordion-wrap.is-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .accordion-inner { overflow: hidden; }
+
+    /* 5. Save Profit Pulse & Limit-Breach Shake */
+    @keyframes profitPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    @keyframes warnShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+    .pulse-profit { animation: profitPulse 0.7s ease-out; }
+    .shake-warn { animation: warnShake 0.36s ease-in-out; }
+
+    /* 6. Respect System Reduce Motion Preference */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200">
@@ -228,12 +291,14 @@
         </div>
 
         <!-- Collapsible Rules Body -->
-        <div id="rules-body-container" class="space-y-3">
-          <form id="form-add-rule" class="flex items-center gap-2">
-            <input type="text" id="input-new-rule" placeholder="Add a new trading rule..." class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shrink-0 cursor-pointer transition">Add</button>
-          </form>
-          <ol id="trading-rules-list" class="space-y-1.5"></ol>
+        <div id="rules-body-container" class="accordion-wrap">
+          <div class="accordion-inner space-y-3 pt-1">
+            <form id="form-add-rule" class="flex items-center gap-2">
+              <input type="text" id="input-new-rule" placeholder="Add a new trading rule..." class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shrink-0 cursor-pointer transition">Add</button>
+            </form>
+            <ol id="trading-rules-list" class="space-y-1.5"></ol>
+          </div>
         </div>
       </section>
     </main>
@@ -262,17 +327,17 @@
     <!-- VIEW 3: MONTH DETAIL (Trades & Analytics)  -->
     <!-- ========================================== -->
     <main id="view-month-detail" class="app-view hidden space-y-4">
-      <!-- Sticky Month Summary Bar on Scroll (Mobile) -->
-      <div id="mobile-sticky-month-bar" class="md:hidden fixed top-2 left-3 right-3 z-30 pointer-events-none opacity-0 -translate-y-2 transition-all duration-200">
-        <div class="pointer-events-auto mx-auto max-w-sm rounded-full bg-slate-900/95 dark:bg-slate-800/95 text-white backdrop-blur-md shadow-lg border border-white/10 px-4 py-1.5 flex items-center justify-between gap-3 text-[11px] font-semibold tabular-nums">
-          <span id="sticky-bar-month" class="truncate text-slate-200">Month</span>
-          <span id="sticky-bar-net" class="text-emerald-400">₹0.00</span>
-          <span id="sticky-bar-wr" class="text-slate-300">0% WR</span>
-        </div>
+      <!-- Sticky Summary Pill on Scroll (Mobile Only) -->
+      <div id="mobile-sticky-month-bar" class="md:hidden fixed top-2 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-slate-900/95 text-white border border-slate-700 shadow-lg backdrop-blur-md flex items-center gap-2.5 text-[11px] font-semibold tabular-nums transition-all duration-200 opacity-0 -translate-y-2 pointer-events-none">
+        <span id="sticky-bar-month">Jan 2027</span>
+        <span class="text-slate-500">&bull;</span>
+        <span id="sticky-bar-net" class="text-slate-200">₹0.00</span>
+        <span class="text-slate-500">&bull;</span>
+        <span id="sticky-bar-wr" class="text-slate-300">0% WR</span>
       </div>
 
       <!-- Quick Month Actions -->
-      <div class="flex items-center justify-between gap-2" id="month-detail-header">
+      <div id="month-detail-header" class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="month-tabs"></div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btn-jump-trade-log" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500/50 text-xs font-semibold transition cursor-pointer shrink-0" title="Scroll to Daily Trade Log">
@@ -300,7 +365,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm font-semibold">P&amp;L Calendar Heatmap</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Tap any date to log or edit &bull; Swipe left/right to switch months</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tap any date to log &bull; Swipe left/right to switch months</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[10px] font-medium text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80"></span>Profit</span>
@@ -324,62 +389,66 @@
             <svg id="toggle-charts-icon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </button>
         </div>
-        <div id="charts-grid-container" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h2 class="text-sm font-semibold">Equity &amp; Account Balance</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Trading equity vs. balance incl. cash flow</p>
+        <div id="charts-grid-container" class="accordion-wrap">
+          <div class="accordion-inner">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-0.5">
+              <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 class="text-sm font-semibold">Equity &amp; Account Balance</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Trading equity vs. balance incl. cash flow</p>
+                  </div>
+                  <span id="chart-equity-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+                </div>
+                <div class="relative h-52 w-full"><canvas id="chart-equity"></canvas></div>
               </div>
-              <span id="chart-equity-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
-            </div>
-            <div class="relative h-52 w-full"><canvas id="chart-equity"></canvas></div>
-          </div>
 
-          <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h2 class="text-sm font-semibold">Daily Net P&amp;L</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">After brokerage &amp; taxes</p>
+              <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 class="text-sm font-semibold">Daily Net P&amp;L</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">After brokerage &amp; taxes</p>
+                  </div>
+                </div>
+                <div class="relative h-52 w-full">
+                  <canvas id="chart-daily-pnl"></canvas>
+                  <div id="empty-chart-daily" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-4">No trading days logged this month yet.</div>
+                </div>
               </div>
-            </div>
-            <div class="relative h-52 w-full">
-              <canvas id="chart-daily-pnl"></canvas>
-              <div id="empty-chart-daily" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-4">No trading days logged this month yet.</div>
-            </div>
-          </div>
 
-          <div class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col">
-            <div class="mb-3">
-              <h2 class="text-sm font-semibold">Rules &amp; Discipline</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Yes vs. No adherence</p>
-            </div>
-            <div class="relative h-40 w-full flex-1 flex items-center justify-center">
-              <canvas id="chart-rules"></canvas>
-              <div id="empty-chart-rules" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-3">Mark Rules Yes/No to track adherence.</div>
-            </div>
-            <div id="rule-impact-summary" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] flex flex-col gap-1 text-slate-500 dark:text-slate-400 tabular-nums"></div>
-          </div>
+              <div class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col">
+                <div class="mb-3">
+                  <h2 class="text-sm font-semibold">Rules &amp; Discipline</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Yes vs. No adherence</p>
+                </div>
+                <div class="relative h-40 w-full flex-1 flex items-center justify-center">
+                  <canvas id="chart-rules"></canvas>
+                  <div id="empty-chart-rules" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-3">Mark Rules Yes/No to track adherence.</div>
+                </div>
+                <div id="rule-impact-summary" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] flex flex-col gap-1 text-slate-500 dark:text-slate-400 tabular-nums"></div>
+              </div>
 
-          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div class="mb-3">
-              <h2 class="text-sm font-semibold">Performance by Day of Week</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L grouped by Mon&ndash;Fri</p>
-            </div>
-            <div class="relative h-48 w-full">
-              <canvas id="chart-dow"></canvas>
-              <div id="empty-chart-dow" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-4">Log Mon&ndash;Fri trades to compare weekday performance.</div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-            <div class="mb-3">
-              <h2 class="text-sm font-semibold">Rule Break Cost Breakdown</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L by rule break reason</p>
-            </div>
-            <div class="relative h-48 w-full">
-              <canvas id="chart-rule-breaks"></canvas>
-              <div id="empty-chart-rule-breaks" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-medium text-center px-4">No rule breaks logged this month &mdash; great discipline!</div>
+              <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="mb-3">
+                  <h2 class="text-sm font-semibold">Performance by Day of Week</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L grouped by Mon&ndash;Fri</p>
+                </div>
+                <div class="relative h-48 w-full">
+                  <canvas id="chart-dow"></canvas>
+                  <div id="empty-chart-dow" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-4">Log Mon&ndash;Fri trades to compare weekday performance.</div>
+                </div>
+              </div>
+              <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col">
+                <div class="mb-3">
+                  <h2 class="text-sm font-semibold">Discipline Break Cost Breakdown</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L by discipline break reason (FOMO, Revenge, etc.)</p>
+                </div>
+                <div class="relative h-48 w-full">
+                  <canvas id="chart-rule-breaks"></canvas>
+                  <div id="empty-chart-rule-breaks" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-medium text-center px-4">No discipline breaks logged this month &mdash; great discipline!</div>
+                </div>
+                <div id="rule-break-savings-summary" class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px] sm:text-xs"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -389,15 +458,15 @@
       <section id="daily-trade-log-section" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
         <div class="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="filter-pills">
-            <button data-filter="all" type="button" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">All Days</button>
-            <button data-filter="trading" type="button" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Trading Days</button>
-            <button data-filter="profit" type="button" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Profitable</button>
-            <button data-filter="loss" type="button" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Loss Days</button>
-            <button data-filter="rules_broken" type="button" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Rules Broken</button>
-            <button data-filter="limit_breached" type="button" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Limit Breached</button>
+            <button type="button" data-filter="all" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">All Days</button>
+            <button type="button" data-filter="trading" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Trading Days</button>
+            <button type="button" data-filter="profit" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Profitable</button>
+            <button type="button" data-filter="loss" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Loss Days</button>
+            <button type="button" data-filter="rules_broken" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Rules Broken</button>
+            <button type="button" data-filter="limit_breached" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Limit Breached</button>
           </div>
           <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3 text-xs">
-            <button id="btn-table-density" type="button" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium transition cursor-pointer" title="Toggle compact vs comfortable row padding">
+            <button type="button" id="btn-table-density" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium cursor-pointer transition" title="Toggle compact or comfortable row spacing">
               <span id="table-density-label">Compact</span>
             </button>
             <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300">
@@ -415,21 +484,21 @@
 
         <!-- Desktop Table View -->
         <div class="hidden md:block overflow-x-auto">
-          <table class="w-full text-xs text-left border-collapse min-w-[1320px]">
+          <table class="w-full text-xs text-left border-collapse min-w-[1250px]">
             <thead>
               <tr class="bg-slate-50 dark:bg-slate-850 text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
-                <th class="sticky-col sticky-shadow bg-slate-50 dark:bg-slate-850 px-3 py-3 w-[135px]">Date</th>
+                <th class="sticky-col sticky-shadow bg-slate-50 dark:bg-slate-850 px-3 py-3 w-[125px]">Date</th>
                 <th class="px-2 py-3 text-right w-[90px]">1st Trade</th>
                 <th class="px-2 py-3 text-right w-[90px]">2nd Trade</th>
                 <th class="px-2 py-3 text-right w-[90px]">3rd Trade</th>
                 <th class="px-2 py-3 text-right w-[90px]">4th Trade</th>
                 <th class="px-2 py-3 text-right w-[95px]">Gross P&amp;L</th>
                 <th class="px-2 py-3 text-center w-[70px]">Trades</th>
-                <th class="px-2 py-3 text-right w-[90px]">Brokerage</th>
+                <th class="px-2 py-3 text-right w-[85px]">Brokerage</th>
                 <th class="px-2 py-3 text-right w-[85px]">Taxes</th>
                 <th class="px-2 py-3 text-right w-[105px]">Net P&amp;L</th>
-                <th class="px-2 py-3 text-right w-[100px]">After Rule Brk</th>
-                <th class="px-2 py-3 w-[140px]">Rule Break Reason</th>
+                <th class="px-2 py-3 text-right w-[100px]">After Disc. Brk</th>
+                <th class="px-2 py-3 w-[130px]">Discipline Break Reason</th>
                 <th class="px-2 py-3 text-center w-[88px]">Rules</th>
                 <th class="px-2 py-3 text-center w-[88px]">Discipline</th>
                 <th class="px-2 py-3 w-[150px]">Remark</th>
@@ -716,14 +785,14 @@
             <input type="number" step="any" id="md-taxes" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">After Rule Break</label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">After Disc. Break</label>
             <input type="number" step="any" id="md-after-rule" placeholder="Optional" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Rules Followed?</label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Rules Followed? <span class="text-[10px]">(loss/trade/DD limits)</span></label>
             <select id="md-rules" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
               <option value="">—</option>
               <option value="Yes">Yes</option>
@@ -731,7 +800,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discipline Followed?</label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discipline Followed? <span class="text-[10px]">(no FOMO/revenge)</span></label>
             <select id="md-discipline" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
               <option value="">—</option>
               <option value="Yes">Yes</option>
@@ -742,7 +811,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Rule Break Reason</label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discipline Break Reason</label>
             <select id="md-reason-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
               <option value="">— None —</option>
               <option value="Revenge Trading">Revenge Trading</option>
@@ -1036,10 +1105,11 @@
     </div>
   </div>
 
-  <!-- Toast Notification (with optional Undo action) -->
-  <div id="toast" class="fixed bottom-24 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-[60] hidden items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg transition-all">
+  <!-- Toast Notification (with optional Undo action & countdown bar) -->
+  <div id="toast" class="fixed bottom-24 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-[60] hidden items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg overflow-hidden">
     <span id="toast-msg" class="text-center sm:text-left"></span>
     <button id="toast-undo-btn" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-bold cursor-pointer transition">Undo</button>
+    <div id="toast-progress" class="absolute bottom-0 left-0 right-0 h-[2.5px] bg-emerald-500"></div>
   </div>
 
   <datalist id="rule-break-presets">
@@ -1209,7 +1279,9 @@
         const el = document.getElementById('toast');
         const msgEl = document.getElementById('toast-msg');
         const undoBtn = document.getElementById('toast-undo-btn');
+        const progEl = document.getElementById('toast-progress');
         if (!el || !msgEl) return;
+        const duration = typeof undoCallback === 'function' ? 4200 : 2400;
         msgEl.textContent = msg;
         if (undoBtn) {
           undoBtn.classList.toggle('hidden', typeof undoCallback !== 'function');
@@ -1217,18 +1289,63 @@
             ? () => {
                 clearTimeout(el._timer);
                 el.classList.add('hidden');
-                el.classList.remove('flex');
+                el.classList.remove('flex', 'toast-enter');
                 undoCallback();
               }
             : null;
         }
-        el.classList.remove('hidden');
-        el.classList.add('flex');
+        el.style.setProperty('--toast-duration', `${duration}ms`);
+        el.classList.remove('hidden', 'toast-enter');
+        void el.offsetWidth; // restart enter & progress animations
+        el.classList.add('flex', 'toast-enter');
+        if (progEl) {
+          progEl.style.animation = 'none';
+          void progEl.offsetWidth;
+          progEl.style.animation = '';
+        }
         clearTimeout(el._timer);
         el._timer = setTimeout(() => {
           el.classList.add('hidden');
-          el.classList.remove('flex');
-        }, typeof undoCallback === 'function' ? 4200 : 2400);
+          el.classList.remove('flex', 'toast-enter');
+        }, duration);
+      }
+
+      const prefersReducedMotion = () =>
+        typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function animateValue(el, targetVal, formatter, duration = 360) {
+        if (!el) return;
+        const end = Number(targetVal) || 0;
+        if (prefersReducedMotion()) {
+          el.textContent = formatter(end);
+          el.dataset.lastNum = String(end);
+          return;
+        }
+        const start = el.dataset.lastNum !== undefined ? Number(el.dataset.lastNum) : 0;
+        el.dataset.lastNum = String(end);
+        if (Math.abs(end - start) < 0.01) {
+          el.textContent = formatter(end);
+          return;
+        }
+        const startTime = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const cur = start + (end - start) * eased;
+          el.textContent = formatter(cur);
+          if (t < 1) requestAnimationFrame(step);
+          else el.textContent = formatter(end);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function pulseElement(el, className) {
+        if (!el || prefersReducedMotion()) return;
+        el.classList.remove(className);
+        void el.offsetWidth;
+        el.classList.add(className);
       }
 
       function haptic(ms = 15) {
@@ -1424,6 +1541,9 @@
           let curStreakType = 'none', curStreakCount = 0;
           let bestWinStreak = 0, bestLossStreak = 0;
           let limitBreachCount = 0;
+          let potentialSavings = 0;
+          let ruleBreakLossDays = 0;
+          let limitExcessDays = 0;
           const dowPnL = [0, 0, 0, 0, 0];
           const ruleBreakCosts = {};
 
@@ -1471,9 +1591,21 @@
             else if (d.disciplineFollowed === 'No') { discNo++; discNoPnL += c.net; }
 
             const reasonKey = (d.ruleBreakReason || '').trim();
-            if (reasonKey || d.rulesFollowed === 'No') {
-              const label = reasonKey || 'Unspecified rule break';
+            if (reasonKey || d.disciplineFollowed === 'No') {
+              const label = reasonKey || 'Unspecified discipline break';
               ruleBreakCosts[label] = (ruleBreakCosts[label] || 0) + c.net;
+            }
+
+            // Track avoidable losses without double-counting:
+            // 1. Rules = No on a losing day -> count entire day's loss
+            // 2. Otherwise, net loss exceeding Max Daily Loss -> count only excess beyond limit
+            const dailyLossCap = Math.abs(toNum(state.settings.maxDailyLoss));
+            if (d.rulesFollowed === 'No' && c.isTradingDay && c.net < 0) {
+              potentialSavings += Math.abs(c.net);
+              ruleBreakLossDays++;
+            } else if (dailyLossCap > 0 && c.isTradingDay && c.net < -dailyLossCap) {
+              potentialSavings += (Math.abs(c.net) - dailyLossCap);
+              limitExcessDays++;
             }
 
             runningTradingEquity += c.net;
@@ -1521,6 +1653,7 @@
             totalDeposits, totalWithdrawals, netCashFlow,
             drawdownPct, limitBreachCount, tradingDays, wins, losses, winRate, avgWin, avgLoss,
             payoffRatio, expectancy, curStreakType, curStreakCount, bestWinStreak, bestLossStreak,
+            potentialSavings, hypotheticalNetPnL: sumNet + potentialSavings, ruleBreakLossDays, limitExcessDays,
             dowPnL, ruleBreakCosts,
             bestDay, worstDay, rulesYes, rulesNo, discYes, discNo,
             rulesPct: rulesTotal > 0 ? (rulesYes / rulesTotal) * 100 : null,
@@ -1549,7 +1682,7 @@
         const label = document.getElementById('toggle-charts-label');
         const icon = document.getElementById('toggle-charts-icon');
         if (!container) return;
-        container.classList.toggle('hidden', !chartsExpanded);
+        container.classList.toggle('is-collapsed', !chartsExpanded);
         if (label) label.textContent = chartsExpanded ? 'Hide Analytics Charts' : 'Show Analytics Charts';
         if (icon) icon.style.transform = chartsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
       }
@@ -1558,7 +1691,7 @@
         const body = document.getElementById('rules-body-container');
         const icon = document.getElementById('toggle-rules-icon');
         if (!body) return;
-        body.classList.toggle('hidden', !rulesExpanded);
+        body.classList.toggle('is-collapsed', !rulesExpanded);
         if (icon) icon.style.transform = rulesExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
       }
 
@@ -1817,15 +1950,15 @@
         const yearlyRoi = roiDenom > 0 ? (periodNet / roiDenom) * 100 : 0;
         const winRate = totalTradingDays > 0 ? (totalWins / totalTradingDays) * 100 : 0;
 
-        document.getElementById('home-current-balance').textContent = fmtMoney(currentBal);
-        document.getElementById('home-start-cap').textContent = fmtMoney(baseCap);
+        animateValue(document.getElementById('home-current-balance'), currentBal, (v) => fmtMoney(v));
+        animateValue(document.getElementById('home-start-cap'), baseCap, (v) => fmtMoney(v));
         const ynLabelEl = document.getElementById('home-yearly-net-label');
         if (ynLabelEl) ynLabelEl.textContent = currentFY === 'all' ? 'All-Time Net P&L' : `${currentFY} Net P&L`;
         const ynEl = document.getElementById('home-yearly-net');
-        ynEl.textContent = fmtMoney(periodNet, true);
+        animateValue(ynEl, periodNet, (v) => fmtMoney(v, true));
         ynEl.className = `font-semibold text-sm ${periodNet > 0 ? 'text-emerald-400' : periodNet < 0 ? 'text-rose-400' : 'text-white'}`;
         const ncfEl = document.getElementById('home-net-cf');
-        ncfEl.textContent = fmtMoney(netCf, true);
+        animateValue(ncfEl, netCf, (v) => fmtMoney(v, true));
         ncfEl.className = `font-semibold text-sm ${netCf > 0 ? 'text-emerald-300' : netCf < 0 ? 'text-rose-300' : 'text-white'}`;
 
         const roiBadge = document.getElementById('home-roi-badge');
@@ -1840,8 +1973,8 @@
           { label: 'Total Deposits', value: fmtMoney(totalDeposits), sub: 'Money added', cls: 'text-emerald-600 dark:text-emerald-400' },
           { label: 'Withdrawals', value: fmtMoney(totalWithdrawals), sub: `${winRate.toFixed(0)}% win rate`, cls: 'text-rose-600 dark:text-rose-400' }
         ];
-        document.getElementById('home-kpi-grid').innerHTML = kpis.map(k => `
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        document.getElementById('home-kpi-grid').innerHTML = kpis.map((k, i) => `
+          <div class="stagger-item bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm" style="--i:${i}">
             <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block truncate">${k.label}</span>
             <div class="text-base sm:text-lg font-bold tabular-nums mt-1 ${k.cls}">${k.value}</div>
             <span class="text-[10px] text-slate-400 block mt-0.5 truncate">${k.sub}</span>
@@ -1849,11 +1982,11 @@
         `).join('');
 
         const grid = document.getElementById('home-months-grid');
-        grid.innerHTML = sorted.map(m => {
+        grid.innerHTML = sorted.map((m, i) => {
           const s = computed.byId[m.id];
           const cls = s.sumNet > 0 ? 'text-emerald-600 dark:text-emerald-400' : s.sumNet < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400';
           return `
-            <button type="button" data-open-month="${m.id}" class="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 shadow-sm active:scale-[0.98] transition cursor-pointer">
+            <button type="button" data-open-month="${m.id}" class="stagger-item text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 shadow-sm active:scale-[0.98] transition cursor-pointer" style="--i:${i}">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${m.label}</span>
                 <span class="text-[10px] text-slate-400">${s.tradingDays}d</span>
@@ -1908,13 +2041,13 @@
           : allSorted.filter(m => getFinancialYear(m.year, m.monthIndex) === currentFY);
         const canDelete = state.months.length > 1;
         const grid = document.getElementById('months-list-grid');
-        grid.innerHTML = sorted.map(m => {
+        grid.innerHTML = sorted.map((m, i) => {
           const s = computed.byId[m.id];
           const netCls = s.sumNet > 0 ? 'text-emerald-600 dark:text-emerald-400' : s.sumNet < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300';
           const badgeCls = s.sumNet > 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : s.sumNet < 0 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500';
           const isArmed = confirmDelMonthId === m.id;
           return `
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 rounded-2xl p-4 shadow-sm transition flex flex-col gap-3">
+            <div class="stagger-item bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 rounded-2xl p-4 shadow-sm transition flex flex-col gap-3" style="--i:${i}">
               <button type="button" data-open-month="${m.id}" class="text-left flex flex-col gap-3 active:scale-[0.99] transition cursor-pointer">
                 <div class="flex items-start justify-between gap-2">
                   <div>
@@ -2059,32 +2192,34 @@
                   <span class="text-xs font-bold px-2 py-0.5 rounded-lg ${netBadgeCls}">${fmtMoney(g.mNet, true)}</span>
                 </div>
               </button>
-              <div class="${isCollapsed ? 'hidden' : 'divide-y divide-slate-100 dark:divide-slate-800/70'}">
-                ${g.items.map(cf => {
-                  const isDep = cf.type === 'deposit';
-                  return `
-                    <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDep ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
-                            ${isDep ? 'Deposit' : 'Withdrawal'}
-                          </span>
-                          <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">${fmtFullDate(cf.date)}</span>
+              <div class="accordion-wrap ${isCollapsed ? 'is-collapsed' : ''}">
+                <div class="accordion-inner divide-y divide-slate-100 dark:divide-slate-800/70">
+                  ${g.items.map(cf => {
+                    const isDep = cf.type === 'deposit';
+                    return `
+                      <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDep ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
+                              ${isDep ? 'Deposit' : 'Withdrawal'}
+                            </span>
+                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">${fmtFullDate(cf.date)}</span>
+                          </div>
+                          ${cf.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 truncate">${escapeHtml(cf.note)}</p>` : ''}
                         </div>
-                        ${cf.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 truncate">${escapeHtml(cf.note)}</p>` : ''}
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="text-sm font-bold tabular-nums ${isDep ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isDep ? '+' : '−'}${fmtMoney(cf.amount)}</span>
+                          <button type="button" data-cf-edit="${cf.id}" data-cf-month="${g.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer" title="Edit">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                          </button>
+                          <button type="button" data-cf-del="${cf.id}" data-cf-month="${g.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-rose-500 cursor-pointer" title="Delete">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                          </button>
+                        </div>
                       </div>
-                      <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-sm font-bold tabular-nums ${isDep ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isDep ? '+' : '−'}${fmtMoney(cf.amount)}</span>
-                        <button type="button" data-cf-edit="${cf.id}" data-cf-month="${g.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer" title="Edit">
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        </button>
-                        <button type="button" data-cf-del="${cf.id}" data-cf-month="${g.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-rose-500 cursor-pointer" title="Delete">
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
+                    `;
+                  }).join('')}
+                </div>
               </div>
             </section>
           `;
@@ -2159,8 +2294,8 @@
           },
           { label: 'Max Drawdown %', value: `${s.drawdownPct.toFixed(2)}%`, sub: 'Trading P&L only', cls: s.drawdownPct > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }
         ];
-        document.getElementById('kpi-grid').innerHTML = cards.map(c => `
-          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
+        document.getElementById('kpi-grid').innerHTML = cards.map((c, i) => `
+          <div class="stagger-item bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between" style="--i:${i}">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">${c.label}</span>
               ${c.badge || ''}
@@ -2306,7 +2441,7 @@
           }
 
           cells.push(`
-            <button type="button" data-cal-idx="${idx}" title="${escapeHtml(titleText)}" class="relative h-12 sm:h-14 rounded-xl border ${tileCls} flex flex-col items-center justify-center gap-0.5 px-0.5 active:scale-95 transition cursor-pointer hover:brightness-95 dark:hover:brightness-110">
+            <button type="button" data-cal-idx="${idx}" title="${escapeHtml(titleText)}" style="--i:${Math.min(idx, 20)}" class="stagger-item relative h-12 sm:h-14 rounded-xl border ${tileCls} flex flex-col items-center justify-center gap-0.5 px-0.5 active:scale-95 transition cursor-pointer hover:brightness-95 dark:hover:brightness-110">
               ${breachDot}
               <span class="text-[10px] sm:text-[11px] font-semibold leading-none ${isToday ? 'text-indigo-600 dark:text-indigo-300 font-bold' : ''}">${dayNum}</span>
               ${pnlLabel}
@@ -2683,7 +2818,7 @@
         const rbEntries = Object.entries(s.ruleBreakCosts || {}).sort((a, b) => a[1] - b[1]);
         const emptyRb = document.getElementById('empty-chart-rule-breaks');
         if (emptyRb) emptyRb.classList.toggle('hidden', rbEntries.length > 0);
-        const rbLabels = rbEntries.length ? rbEntries.map(e => e[0]) : ['No rule breaks logged'];
+        const rbLabels = rbEntries.length ? rbEntries.map(e => e[0]) : ['No discipline breaks logged'];
         const rbValues = rbEntries.length ? rbEntries.map(e => Number(e[1].toFixed(2))) : [0];
         chartRuleBreaks = new Chart(document.getElementById('chart-rule-breaks'), {
           type: 'bar',
@@ -2709,18 +2844,42 @@
             }
           }
         });
+
+        // Update "What-If" Discipline Savings summary below the Discipline Break Cost Breakdown chart
+        const savingsEl = document.getElementById('rule-break-savings-summary');
+        if (savingsEl) {
+          if (s.potentialSavings > 0) {
+            const hypoCls = s.hypotheticalNetPnL >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            const dayNotes = [];
+            if (s.ruleBreakLossDays > 0) dayNotes.push(`${s.ruleBreakLossDays} rule break day${s.ruleBreakLossDays === 1 ? '' : 's'}`);
+            if (s.limitExcessDays > 0) dayNotes.push(`${s.limitExcessDays} daily-limit overrun${s.limitExcessDays === 1 ? '' : 's'}`);
+            savingsEl.innerHTML = `
+              <div class="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 px-3 py-2.5 text-slate-700 dark:text-slate-200 leading-relaxed">
+                If you had not broken rules and stayed within your daily loss limit${dayNotes.length ? ` (${dayNotes.join(', ')})` : ''}, you would have saved <strong class="tabular-nums text-amber-700 dark:text-amber-300">${fmtMoney(s.potentialSavings)}</strong>, and your monthly P&amp;L would be <strong class="tabular-nums ${hypoCls}">${fmtMoney(s.hypotheticalNetPnL, true)}</strong>
+                <span class="text-slate-500 dark:text-slate-400 tabular-nums">(vs. ${fmtMoney(s.sumNet, true)} actual)</span>.
+              </div>
+            `;
+          } else {
+            savingsEl.innerHTML = `
+              <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/40 px-3 py-2 text-emerald-700 dark:text-emerald-300 font-medium">
+                No rule-break losses or daily limit overruns this month &mdash; keep it up!
+              </div>
+            `;
+          }
+        }
       }
 
       // Modal Helpers
       function openModal(id) {
         const el = document.getElementById(id);
-        el.classList.remove('hidden');
-        el.classList.add('flex');
+        el.classList.remove('hidden', 'modal-open');
+        void el.offsetWidth;
+        el.classList.add('flex', 'modal-open');
       }
       function closeModal(id) {
         const el = document.getElementById(id);
         el.classList.add('hidden');
-        el.classList.remove('flex');
+        el.classList.remove('flex', 'modal-open');
         resetConfirmButtons();
       }
 
@@ -2916,7 +3075,10 @@
           warnEl.classList.toggle('hidden', warnings.length === 0);
           warnEl.textContent = warnings.length ? `⚠ ${warnings.join(' • ')}` : '';
           const hasWarn = warnings.length > 0;
-          if (hasWarn && !lastHapticWarnState) haptic([20, 40, 20]);
+          if (hasWarn && !lastHapticWarnState) {
+            haptic([20, 40, 20]);
+            pulseElement(warnEl, 'shake-warn');
+          }
           lastHapticWarnState = hasWarn;
         }
       }
@@ -3008,6 +3170,10 @@
         renderAll();
         closeModal('modal-day');
         haptic(18);
+        const savedCalc = computeDay(d);
+        if (savedCalc.isTradingDay && savedCalc.net > 0) {
+          pulseElement(document.querySelector('#kpi-grid > div:nth-child(4)'), 'pulse-profit');
+        }
         showToast(`Saved ${fmtFullDate(d.date)}`);
       });
 
@@ -3455,7 +3621,7 @@
       }
 
       function monthsToCSV(months) {
-        const header = ['Month','Date','Day','1st Trade','2nd Trade','3rd Trade','4th Trade','Gross P&L','Trades','Brokerage','Taxes','Net P&L','After Rule Break','Rule Break Reason','Rules Followed','Discipline Followed','Remark'];
+        const header = ['Month','Date','Day','1st Trade','2nd Trade','3rd Trade','4th Trade','Gross P&L','Trades','Brokerage','Taxes','Net P&L','After Disc. Break','Discipline Break Reason','Rules Followed','Discipline Followed','Remark'];
         const lines = [header.join(',')];
         for (const m of months) {
           for (const d of m.days) {
@@ -3525,8 +3691,8 @@
             const iTrades = idxOf('trades');
             const iBrok = idxOf('brokerage');
             const iTaxes = idxOf('taxes');
-            const iAfter = idxOf('after rule break');
-            const iReason = idxOf('rule break reason');
+            const iAfter = headers.findIndex(h => h.includes('after disc') || h.includes('after rule break'));
+            const iReason = headers.findIndex(h => h.includes('discipline break reason') || h.includes('rule break reason'));
             const iRules = idxOf('rules followed');
             const iDisc = idxOf('discipline followed');
             const iRemark = idxOf('remark');
@@ -3805,6 +3971,12 @@ self.addEventListener('fetch', (event) => {
       }
 
       // Single startup execution
+      if (window.Chart && prefersReducedMotion()) {
+        Chart.defaults.animation = false;
+      } else if (window.Chart) {
+        Chart.defaults.animation.duration = 480;
+        Chart.defaults.animation.easing = 'easeOutQuart';
+      }
       initPWA();
       renderAll();
 
