@@ -1159,10 +1159,15 @@
               if (dowIdx >= 1 && dowIdx <= 5) dowPnL[dowIdx - 1] += c.net;
 
               // "What-If" Savings:
-              // Only count the excess loss beyond the configured Max Daily Loss limit
+              // 1. Excess loss beyond the configured Max Daily Loss limit
+              // 2. Any loss logged in "P&L after RULE break"
               if (dailyLossCap > 0 && c.net < -dailyLossCap) {
                 potentialSavings += Math.abs(c.net) - dailyLossCap;
                 limitExcessDays++;
+              }
+              if (hasVal(d.afterRuleBreak) && toNum(d.afterRuleBreak) < 0) {
+                potentialSavings += Math.abs(toNum(d.afterRuleBreak));
+                ruleBreakLossDays++;
               }
             }
 
@@ -2260,9 +2265,10 @@
             const hypoCls = s.hypotheticalNetPnL >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
             const dayNotes = [];
             if (s.limitExcessDays > 0) dayNotes.push(`${s.limitExcessDays} daily-limit overrun${s.limitExcessDays === 1 ? '' : 's'}`);
+            if (s.ruleBreakLossDays > 0) dayNotes.push(`${s.ruleBreakLossDays} RULE-break loss${s.ruleBreakLossDays === 1 ? '' : 'es'}`);
             savingsEl.innerHTML = `
               <div class="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 px-3 py-2.5 text-slate-700 dark:text-slate-200 leading-relaxed">
-                If you had stayed within your daily loss limit${dayNotes.length ? ` (${dayNotes.join(', ')})` : ''}, you would have saved <strong class="tabular-nums text-amber-700 dark:text-amber-300">${fmtMoney(s.potentialSavings)}</strong>, and your monthly P&amp;L would be <strong class="tabular-nums ${hypoCls}">${fmtMoney(s.hypotheticalNetPnL, true)}</strong>
+                If you had stayed within your daily loss limit and avoided RULE-break losses${dayNotes.length ? ` (${dayNotes.join(', ')})` : ''}, you would have saved <strong class="tabular-nums text-amber-700 dark:text-amber-300">${fmtMoney(s.potentialSavings)}</strong>, and your monthly P&amp;L would be <strong class="tabular-nums ${hypoCls}">${fmtMoney(s.hypotheticalNetPnL, true)}</strong>
                 <span class="text-slate-500 dark:text-slate-400 tabular-nums">(vs. ${fmtMoney(s.sumNet, true)} actual)</span>.
               </div>
               ${afterDiscLine}
@@ -2270,7 +2276,7 @@
           } else {
             savingsEl.innerHTML = `
               <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/40 px-3 py-2 text-emerald-700 dark:text-emerald-300 font-medium">
-                No daily loss limit overruns this month &mdash; keep it up!
+                No daily loss limit overruns or RULE-break losses this month &mdash; keep it up!
               </div>
               ${afterDiscLine}
             `;
