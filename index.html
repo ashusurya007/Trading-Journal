@@ -70,72 +70,8 @@
     /* Subtle view fade-in for mobile tab transitions */
     .app-view { animation: viewFade 0.18s ease-out; }
     @keyframes viewFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    /* Compact table density mode */
-    #daily-trade-log-section.table-compact td { padding-top: 0.15rem !important; padding-bottom: 0.15rem !important; }
-    #daily-trade-log-section.table-compact .cell-input { padding: 0.15rem 0.35rem; font-size: 11px; }
-    #daily-trade-log-section.table-compact thead th { padding-top: 0.45rem; padding-bottom: 0.45rem; }
-
-    /* 1. Modal & Bottom-Sheet Transitions */
-    @keyframes backdropFadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes sheetSlideUp { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes modalZoomIn { from { opacity: 0; transform: scale(0.95) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-    .modal-open { animation: backdropFadeIn 0.2s ease-out both; }
-    .modal-open > div { animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    @media (min-width: 640px) {
-      .modal-open > div { animation: modalZoomIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    }
-
-    /* 2. Toast Slide-In & Countdown Progress Bar */
-    @keyframes toastSlideIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    @keyframes toastCountdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-    .toast-enter { animation: toastSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    #toast-progress {
-      transform-origin: left center;
-      animation: toastCountdown var(--toast-duration, 2400ms) linear forwards;
-    }
-
-    /* 3. Subtle Card & Calendar Tile Stagger */
-    @keyframes cardPopIn { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    .stagger-item {
-      animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-      animation-delay: calc(var(--i, 0) * 18ms);
-    }
-
-    /* 4. Smooth Collapsible Accordions */
-    .accordion-wrap {
-      display: grid;
-      grid-template-rows: 1fr;
-      opacity: 1;
-      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-    }
-    .accordion-wrap.is-collapsed {
-      grid-template-rows: 0fr;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .accordion-inner { overflow: hidden; }
-
-    /* 5. Save Profit Pulse & Limit-Breach Shake */
-    @keyframes profitPulse {
-      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
-      70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-    @keyframes warnShake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-5px); }
-      40%, 80% { transform: translateX(5px); }
-    }
-    .pulse-profit { animation: profitPulse 0.7s ease-out; }
-    .shake-warn { animation: warnShake 0.36s ease-in-out; }
-
-    /* 6. Respect System Reduce Motion Preference */
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
+      .app-view { animation: none; }
     }
   </style>
 </head>
@@ -146,7 +82,7 @@
     <!-- Top App Header -->
     <header class="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-sm">
       <div class="flex items-center gap-2.5 min-w-0">
-        <button id="btn-header-back" type="button" class="hidden p-2 -ml-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition cursor-pointer shrink-0" title="Back to Months">
+        <button id="btn-header-back" class="hidden p-2 -ml-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition cursor-pointer shrink-0" title="Back to Months">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
         <div id="header-logo" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
@@ -160,22 +96,16 @@
         </div>
       </div>
 
-      <!-- Desktop Top Nav -->
+      <!-- Desktop Top Nav (mirrors bottom tab bar on larger screens) -->
       <div class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-        <button data-nav-tab="home" type="button" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Home</button>
-        <button data-nav-tab="months" type="button" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Months</button>
-        <button data-nav-tab="cashflow" type="button" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Cash Flow</button>
-        <button data-nav-tab="settings" type="button" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Settings</button>
+        <button data-nav-tab="home" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Home</button>
+        <button data-nav-tab="months" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Months</button>
+        <button data-nav-tab="cashflow" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Cash Flow</button>
+        <button data-nav-tab="settings" class="top-nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Settings</button>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-open-calc" type="button" class="p-2.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Quick Calculator">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <rect x="4" y="2" width="16" height="20" rx="2" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 6h8M8 10h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2" />
-          </svg>
-        </button>
-        <button id="btn-theme" type="button" class="p-2.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Toggle Light/Dark Mode">
+        <button id="btn-theme" class="p-2.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Toggle Light/Dark Mode">
           <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
           <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
         </button>
@@ -200,10 +130,10 @@
     <!-- VIEW 1: HOME (Yearly Overview Dashboard)   -->
     <!-- ========================================== -->
     <main id="view-home" class="app-view space-y-4">
-      <!-- Empty-State Quick Actions -->
+      <!-- Empty-State Quick Actions (shown only when no trades/cash flows exist) -->
       <section id="home-empty-state" class="hidden bg-white dark:bg-slate-900 border border-dashed border-emerald-500/50 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="space-y-1">
-          <h2 id="home-empty-greeting" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Welcome to your Trading Journal</h2>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Welcome to your Trading Journal</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">No trades logged yet. Record your first trading day or add a deposit to unlock charts and analytics.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -256,50 +186,16 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">Performance across logged months</p>
           </div>
         </div>
-        <div class="relative h-52 w-full">
-          <canvas id="chart-home-monthly"></canvas>
-        </div>
+        <div class="relative h-52 w-full"><canvas id="chart-home-monthly"></canvas></div>
       </section>
 
       <!-- Compact Month-by-Month P&L Cards -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between px-1">
           <h2 class="text-sm font-bold">Month-by-Month P&amp;L</h2>
-          <button id="home-btn-see-months" type="button" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">See all &rarr;</button>
+          <button id="home-btn-see-months" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">See all &rarr;</button>
         </div>
         <div id="home-months-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
-      </section>
-
-      <!-- Personalized Trading Rules & Mindset (Collapsible) -->
-      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <button id="btn-toggle-rules" type="button" class="flex items-center gap-2 text-left min-w-0 cursor-pointer">
-            <h2 class="text-sm font-bold text-slate-900 dark:text-white truncate">My Trading Rules</h2>
-            <span id="rules-count-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 tabular-nums shrink-0">0</span>
-            <svg id="toggle-rules-icon" class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-          <button id="btn-restore-rules" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 cursor-pointer shrink-0">
-            Restore defaults
-          </button>
-        </div>
-
-        <!-- Always-visible mindset quotes -->
-        <div class="rounded-xl bg-slate-50 dark:bg-slate-850/70 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5 space-y-1 text-xs">
-          <p class="font-semibold text-fuchsia-600 dark:text-fuchsia-400">&ldquo;Believe in yourself — You are a Good Trader.&rdquo;</p>
-          <p class="font-semibold text-indigo-600 dark:text-indigo-400">&ldquo;My JOB is not to make Money today, My JOB is to follow my Rules today.&rdquo;</p>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Good things take time. With consistency everything is possible.</p>
-        </div>
-
-        <!-- Collapsible Rules Body -->
-        <div id="rules-body-container" class="accordion-wrap">
-          <div class="accordion-inner space-y-3 pt-1">
-            <form id="form-add-rule" class="flex items-center gap-2">
-              <input type="text" id="input-new-rule" placeholder="Add a new trading rule..." class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shrink-0 cursor-pointer transition">Add</button>
-            </form>
-            <ol id="trading-rules-list" class="space-y-1.5"></ol>
-          </div>
-        </div>
       </section>
     </main>
 
@@ -314,7 +210,7 @@
         </div>
         <div class="flex items-center gap-2">
           <select id="months-fy-select" class="text-xs font-semibold px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 outline-none cursor-pointer"></select>
-          <button id="btn-add-month" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm active:scale-95 transition cursor-pointer">
+          <button id="btn-add-month" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm active:scale-95 transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add Month
           </button>
@@ -327,24 +223,15 @@
     <!-- VIEW 3: MONTH DETAIL (Trades & Analytics)  -->
     <!-- ========================================== -->
     <main id="view-month-detail" class="app-view hidden space-y-4">
-      <!-- Sticky Summary Pill on Scroll (Mobile Only) -->
-      <div id="mobile-sticky-month-bar" class="md:hidden fixed top-2 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-slate-900/95 text-white border border-slate-700 shadow-lg backdrop-blur-md flex items-center gap-2.5 text-[11px] font-semibold tabular-nums transition-all duration-200 opacity-0 -translate-y-2 pointer-events-none">
-        <span id="sticky-bar-month">Jan 2027</span>
-        <span class="text-slate-500">&bull;</span>
-        <span id="sticky-bar-net" class="text-slate-200">₹0.00</span>
-        <span class="text-slate-500">&bull;</span>
-        <span id="sticky-bar-wr" class="text-slate-300">0% WR</span>
-      </div>
-
       <!-- Quick Month Actions -->
-      <div id="month-detail-header" class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="month-tabs"></div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btn-jump-trade-log" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500/50 text-xs font-semibold transition cursor-pointer shrink-0" title="Scroll to Daily Trade Log">
             <span>&darr;</span>
             <span>Log</span>
           </button>
-          <button id="btn-quick-log" type="button" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer shrink-0">
+          <button id="btn-quick-log" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Log Day
           </button>
@@ -360,12 +247,12 @@
       <!-- Secondary Stats Strip -->
       <section id="stats-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></section>
 
-      <!-- P&L Calendar Heatmap -->
+      <!-- P&L Calendar Heatmap (Inside Month Detail) -->
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm font-semibold">P&amp;L Calendar Heatmap</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Tap any date to log &bull; Swipe left/right to switch months</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tap any date to log or edit trades</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[10px] font-medium text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80"></span>Profit</span>
@@ -380,7 +267,7 @@
         <div id="calendar-heatmap-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
       </section>
 
-      <!-- Visual Charts Section (Collapsible) -->
+      <!-- Visual Charts Section (Collapsible on Mobile) -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between gap-2 px-1">
           <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Analytics Charts</h2>
@@ -389,67 +276,52 @@
             <svg id="toggle-charts-icon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
           </button>
         </div>
-        <div id="charts-grid-container" class="accordion-wrap">
-          <div class="accordion-inner">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-0.5">
-              <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <div class="flex items-center justify-between mb-3">
-                  <div>
-                    <h2 class="text-sm font-semibold">Equity &amp; Account Balance</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Trading equity vs. balance incl. cash flow</p>
-                  </div>
-                  <span id="chart-equity-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
-                </div>
-                <div class="relative h-52 w-full"><canvas id="chart-equity"></canvas></div>
+        <div id="charts-grid-container" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-sm font-semibold">Equity &amp; Account Balance</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Trading equity vs. balance incl. cash flow</p>
               </div>
+              <span id="chart-equity-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+            </div>
+            <div class="relative h-52 w-full"><canvas id="chart-equity"></canvas></div>
+          </div>
 
-              <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <div class="flex items-center justify-between mb-3">
-                  <div>
-                    <h2 class="text-sm font-semibold">Daily Net P&amp;L</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">After brokerage &amp; taxes</p>
-                  </div>
-                </div>
-                <div class="relative h-52 w-full">
-                  <canvas id="chart-daily-pnl"></canvas>
-                  <div id="empty-chart-daily" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-4">No trading days logged this month yet.</div>
-                </div>
-              </div>
-
-              <div class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col">
-                <div class="mb-3">
-                  <h2 class="text-sm font-semibold">Rules &amp; Discipline</h2>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Yes vs. No adherence</p>
-                </div>
-                <div class="relative h-40 w-full flex-1 flex items-center justify-center">
-                  <canvas id="chart-rules"></canvas>
-                  <div id="empty-chart-rules" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-3">Mark Rules Yes/No to track adherence.</div>
-                </div>
-                <div id="rule-impact-summary" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] flex flex-col gap-1 text-slate-500 dark:text-slate-400 tabular-nums"></div>
-              </div>
-
-              <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-                <div class="mb-3">
-                  <h2 class="text-sm font-semibold">Performance by Day of Week</h2>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L grouped by Mon&ndash;Fri</p>
-                </div>
-                <div class="relative h-48 w-full">
-                  <canvas id="chart-dow"></canvas>
-                  <div id="empty-chart-dow" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-slate-400 text-center px-4">Log Mon&ndash;Fri trades to compare weekday performance.</div>
-                </div>
-              </div>
-              <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col">
-                <div class="mb-3">
-                  <h2 class="text-sm font-semibold">Discipline Break Cost Breakdown</h2>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L by discipline break reason (FOMO, Revenge, etc.)</p>
-                </div>
-                <div class="relative h-48 w-full">
-                  <canvas id="chart-rule-breaks"></canvas>
-                  <div id="empty-chart-rule-breaks" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-slate-900/90 rounded-xl text-xs text-emerald-600 dark:text-emerald-400 font-medium text-center px-4">No discipline breaks logged this month &mdash; great discipline!</div>
-                </div>
-                <div id="rule-break-savings-summary" class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px] sm:text-xs"></div>
+          <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-sm font-semibold">Daily Net P&amp;L</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">After brokerage &amp; taxes</p>
               </div>
             </div>
+            <div class="relative h-52 w-full"><canvas id="chart-daily-pnl"></canvas></div>
+          </div>
+
+          <div class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col">
+            <div class="mb-3">
+              <h2 class="text-sm font-semibold">Rules &amp; Discipline</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Yes vs. No adherence</p>
+            </div>
+            <div class="relative h-40 w-full flex-1 flex items-center justify-center"><canvas id="chart-rules"></canvas></div>
+            <div id="rule-impact-summary" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] flex flex-col gap-1 text-slate-500 dark:text-slate-400 tabular-nums"></div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div class="mb-3">
+              <h2 class="text-sm font-semibold">Performance by Day of Week</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L grouped by Mon&ndash;Fri</p>
+            </div>
+            <div class="relative h-48 w-full"><canvas id="chart-dow"></canvas></div>
+          </div>
+
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col">
+            <div class="mb-3">
+              <h2 class="text-sm font-semibold">Discipline Break Cost Breakdown</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Net P&amp;L by discipline break reason</p>
+            </div>
+            <div class="relative h-48 w-full"><canvas id="chart-rule-breaks"></canvas></div>
+            <div id="rule-break-savings-summary" class="mt-3 text-xs"></div>
           </div>
         </div>
       </section>
@@ -458,17 +330,14 @@
       <section id="daily-trade-log-section" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
         <div class="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="filter-pills">
-            <button type="button" data-filter="all" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">All Days</button>
-            <button type="button" data-filter="trading" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Trading Days</button>
-            <button type="button" data-filter="profit" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Profitable</button>
-            <button type="button" data-filter="loss" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Loss Days</button>
-            <button type="button" data-filter="rules_broken" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Rules Broken</button>
-            <button type="button" data-filter="limit_breached" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Limit Breached</button>
+            <button data-filter="all" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">All Days</button>
+            <button data-filter="trading" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Trading Days</button>
+            <button data-filter="profit" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Profitable</button>
+            <button data-filter="loss" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Loss Days</button>
+            <button data-filter="rules_broken" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Rules Broken</button>
+            <button data-filter="limit_breached" class="filter-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition">Limit Breached</button>
           </div>
           <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3 text-xs">
-            <button type="button" id="btn-table-density" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium cursor-pointer transition" title="Toggle compact or comfortable row spacing">
-              <span id="table-density-label">Compact</span>
-            </button>
             <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300">
               <input type="checkbox" id="toggle-weekends" class="rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500" checked />
               Show weekends
@@ -497,8 +366,8 @@
                 <th class="px-2 py-3 text-right w-[85px]">Brokerage</th>
                 <th class="px-2 py-3 text-right w-[85px]">Taxes</th>
                 <th class="px-2 py-3 text-right w-[105px]">Net P&amp;L</th>
-                <th class="px-2 py-3 text-right w-[100px]">After Disc. Brk</th>
-                <th class="px-2 py-3 w-[130px]">Discipline Break Reason</th>
+                <th class="px-2 py-3 text-right w-[125px]">P&amp;L after RULE break</th>
+                <th class="px-2 py-3 w-[140px]">Discipline Break Reason</th>
                 <th class="px-2 py-3 text-center w-[88px]">Rules</th>
                 <th class="px-2 py-3 text-center w-[88px]">Discipline</th>
                 <th class="px-2 py-3 w-[150px]">Remark</th>
@@ -513,21 +382,18 @@
     </main>
 
     <!-- ========================================== -->
-    <!-- VIEW 4: CASH FLOW (Organized by Month)     -->
+    <!-- VIEW 4: CASH FLOW (All Deposits/Withdraws) -->
     <!-- ========================================== -->
     <main id="view-cashflow" class="app-view hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-sm font-bold">Cash Flow Log</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Deposits &amp; profit withdrawals grouped by month</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Deposits &amp; profit withdrawals across all months</p>
         </div>
-        <div class="flex items-center gap-2">
-          <select id="cf-fy-select" class="text-xs font-semibold px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 outline-none cursor-pointer"></select>
-          <button id="btn-cashflow-modal" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            Add Entry
-          </button>
-        </div>
+        <button id="btn-cashflow-modal" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm active:scale-95 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Add Deposit / Withdrawal
+        </button>
       </div>
 
       <!-- Summary Pills -->
@@ -546,46 +412,26 @@
         </div>
       </div>
 
-      <!-- Type Filter Pills -->
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5" id="cf-filter-pills">
-          <button type="button" data-cf-filter="all" class="cf-filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">All</button>
-          <button type="button" data-cf-filter="deposit" class="cf-filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">Deposits</button>
-          <button type="button" data-cf-filter="withdrawal" class="cf-filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">Withdrawals</button>
-        </div>
-        <span id="cf-entry-count" class="text-[11px] text-slate-400 tabular-nums">0 entries</span>
-      </div>
-
-      <!-- Grouped Collapsible Cash Flow Container -->
-      <div id="cashflow-all-list" class="space-y-3"></div>
+      <!-- Cash Flow List -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <div id="cashflow-all-list" class="divide-y divide-slate-100 dark:divide-slate-800/70"></div>
+      </section>
     </main>
 
     <!-- ========================================== -->
     <!-- VIEW 5: SETTINGS & BACKUP                  -->
     <!-- ========================================== -->
     <main id="view-settings" class="app-view hidden space-y-4">
-      <!-- Dedicated Profile Name Card (easy access if skipped at launch) -->
-      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <div>
-          <h2 class="text-sm font-bold">Your Profile</h2>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">Personalize your journal greeting and header</p>
-        </div>
-        <form id="form-profile-name" class="flex items-center gap-2">
-          <input type="text" id="input-profile-name" maxlength="40" placeholder="Enter your name..." class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shrink-0 cursor-pointer transition">Save Name</button>
-        </form>
-      </section>
-
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
         <h2 class="text-sm font-bold">Journal Preferences &amp; Guardrails</h2>
-        <button id="btn-settings" type="button" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
+        <button id="btn-settings" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
           <span class="text-left">
             <span class="block font-semibold text-xs sm:text-sm">Capital, Brokerage, Tax &amp; Risk Limits</span>
             <span id="settings-summary-line" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Base capital • Brokerage per trade • Currency</span>
           </span>
           <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
-        <button id="btn-load-sample" type="button" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
+        <button id="btn-load-sample" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
           <span class="text-left">
             <span class="block font-semibold text-xs sm:text-sm">Load Sample Data</span>
             <span id="sample-data-subtitle" class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Populate the active month with example trades &amp; cash flow</span>
@@ -618,10 +464,10 @@
           <h2 class="text-sm font-bold">Data &amp; Backups</h2>
           <span id="settings-backup-status" class="text-[11px] text-slate-500 dark:text-slate-400">No backup yet</span>
         </div>
-        <button id="btn-export-menu" type="button" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
+        <button id="btn-export-menu" class="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-medium cursor-pointer transition">
           <span class="text-left">
-            <span class="block font-semibold text-xs sm:text-sm">Export / Import CSV &bull; JSON Backup &bull; Reset</span>
-            <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Download Excel CSV, import CSV, or restore a JSON backup</span>
+            <span class="block font-semibold text-xs sm:text-sm">Export CSV / JSON Backup / Reset</span>
+            <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Download your journal or restore a previous backup</span>
           </span>
           <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
         </button>
@@ -633,166 +479,86 @@
     </main>
   </div>
 
-  <!-- Floating Action Button (Mobile Month Detail) -->
-  <button id="fab-log-day" type="button" class="hidden md:hidden fixed right-4 bottom-24 z-40 w-14 h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 items-center justify-center active:scale-95 transition cursor-pointer" title="Log Trade / Day">
+  <!-- Floating Action Button (Visible inside Month Detail on Mobile) -->
+  <button id="fab-log-day" class="hidden md:hidden fixed right-4 bottom-24 z-40 w-14 h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 items-center justify-center active:scale-95 transition cursor-pointer" title="Log Trade / Day">
     <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
   </button>
 
-  <!-- Mobile Bottom Navigation Bar -->
+  <!-- Android Mobile Sticky Bottom Navigation Tab Bar -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 safe-pb pt-1.5 px-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
     <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
-      <button data-nav-tab="home" type="button" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
+      <button data-nav-tab="home" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span class="text-[10px] font-semibold leading-none">Home</span>
       </button>
-      <button data-nav-tab="months" type="button" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
+      <button data-nav-tab="months" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         <span class="text-[10px] font-semibold leading-none">Months</span>
       </button>
-      <button data-nav-tab="cashflow" type="button" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
+      <button data-nav-tab="cashflow" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 10l5-5 5 5M17 14l-5 5-5-5"/></svg>
         <span class="text-[10px] font-semibold leading-none">Cash Flow</span>
       </button>
-      <button data-nav-tab="settings" type="button" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
+      <button data-nav-tab="settings" class="bot-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         <span class="text-[10px] font-semibold leading-none">Settings</span>
       </button>
     </div>
   </nav>
 
-  <!-- MODAL: First-Time Welcome / Name Onboarding -->
-  <div id="modal-welcome" class="fixed inset-0 z-[55] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8m0 0h-5m5 0v5" />
-          </svg>
-        </div>
-        <div>
-          <h3 class="text-base font-bold">Welcome to Trading Journal</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Let&apos;s personalize your experience.</p>
-        </div>
-      </div>
-      <form id="form-welcome" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">What should we call you?</label>
-          <input type="text" id="welcome-name-input" maxlength="40" placeholder="Enter your name" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-        </div>
-        <div class="flex items-center justify-between gap-2 pt-1">
-          <button type="button" id="btn-welcome-skip" class="text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer">Skip for now</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Get Started</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- MODAL: Log Trade / Edit Day -->
   <div id="modal-day" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-5">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto safe-pb">
-      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800 gap-2">
-        <div class="min-w-0">
-          <h3 class="text-base font-bold truncate" id="modal-day-title">Log Trade / Day</h3>
+      <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 class="text-base font-bold" id="modal-day-title">Log Trade / Day</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">Gross / Net preview: <strong id="md-live-preview" class="tabular-nums text-slate-700 dark:text-slate-200">₹0.00 / ₹0.00</strong></p>
           <p id="md-limit-warning" class="hidden mt-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400"></p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="btn-md-calc" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer" title="Open Quick Calculator">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2"/></svg>
-            <span>Calc</span>
-          </button>
-          <button type="button" data-close="modal-day" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-lg leading-none cursor-pointer">&times;</button>
-        </div>
+        <button type="button" data-close="modal-day" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
       </div>
-
       <form id="form-day" class="p-4 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-end gap-3">
-          <div class="flex-1">
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Select Date</label>
-            <select id="md-date" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none"></select>
-          </div>
-          <!-- Individual vs Day Total Mode Toggle -->
-          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl shrink-0">
-            <button type="button" id="btn-mode-trades" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Individual Trades</button>
-            <button type="button" id="btn-mode-total" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">Day Total Mode</button>
-          </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Select Date</label>
+          <select id="md-date" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none"></select>
         </div>
-
-        <!-- Individual Trades Inputs -->
-        <div id="md-trades-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">1st Trade P&amp;L</label>
-            <div class="flex items-center gap-1">
-              <input type="number" step="any" id="md-t1" placeholder="0" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-2.5 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <button type="button" data-sign-toggle="md-t1" class="px-2 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 active:scale-95 transition cursor-pointer shrink-0" title="Toggle +/−">±</button>
-            </div>
+            <input type="number" step="any" id="md-t1" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">2nd Trade P&amp;L</label>
-            <div class="flex items-center gap-1">
-              <input type="number" step="any" id="md-t2" placeholder="0" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-2.5 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <button type="button" data-sign-toggle="md-t2" class="px-2 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 active:scale-95 transition cursor-pointer shrink-0" title="Toggle +/−">±</button>
-            </div>
+            <input type="number" step="any" id="md-t2" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">3rd Trade P&amp;L</label>
-            <div class="flex items-center gap-1">
-              <input type="number" step="any" id="md-t3" placeholder="0" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-2.5 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <button type="button" data-sign-toggle="md-t3" class="px-2 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 active:scale-95 transition cursor-pointer shrink-0" title="Toggle +/−">±</button>
-            </div>
+            <input type="number" step="any" id="md-t3" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">4th Trade P&amp;L</label>
-            <div class="flex items-center gap-1">
-              <input type="number" step="any" id="md-t4" placeholder="0" class="flex-1 min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-2.5 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <button type="button" data-sign-toggle="md-t4" class="px-2 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 active:scale-95 transition cursor-pointer shrink-0" title="Toggle +/−">±</button>
-            </div>
+            <input type="number" step="any" id="md-t4" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
         </div>
 
-        <!-- Day Total Mode Input (Gross OR Net) -->
-        <div id="md-total-panel" class="hidden space-y-2">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Final Day Gross P&amp;L <span class="text-[10px]">(before brok. &amp; taxes)</span></label>
-              <div class="flex items-center gap-1.5">
-                <input type="number" step="any" id="md-day-total" placeholder="e.g. 1250 or -850" class="flex-1 min-w-0 rounded-xl border border-emerald-500/50 bg-emerald-50/40 dark:bg-emerald-950/20 px-3 py-2.5 text-sm font-semibold tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
-                <button type="button" data-sign-toggle="md-day-total" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-bold text-slate-600 dark:text-slate-300 active:scale-95 transition cursor-pointer shrink-0" title="Toggle +/−">±</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Final Day Net P&amp;L <span class="text-[10px]">(after brok. &amp; taxes)</span></label>
-              <div class="flex items-center gap-1.5">
-                <input type="number" step="any" id="md-day-total-net" placeholder="e.g. 1190 or -910" class="flex-1 min-w-0 rounded-xl border border-indigo-500/50 bg-indigo-50/40 dark:bg-indigo-950/20 px-3 py-2.5 text-sm font-semibold tabular-nums focus:ring-2 focus:ring-indigo-500 outline-none" />
-                <button type="button" data-sign-toggle="md-day-total-net" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-bold text-slate-600 dark:text-slate-300 active:scale-95 transition cursor-pointer shrink-0" title="Toggle +/−">±</button>
-              </div>
-            </div>
-          </div>
-          <p class="text-[10px] text-slate-400">Enter <strong>either</strong> Gross or Net &mdash; the other calculates automatically from your Brokerage &amp; Taxes. Remember to set <strong>No. of Trades</strong> below for accurate brokerage.</p>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">No. of Trades <span class="text-[10px]">(auto if blank)</span></label>
             <input type="number" min="0" step="1" id="md-trades" placeholder="Auto" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Brokerage <span class="text-[10px]">(auto if blank)</span></label>
-            <input type="number" min="0" step="any" id="md-brokerage" placeholder="Auto" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-indigo-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total Taxes <span class="text-[10px]" id="md-taxes-hint">(incl. brok.)</span></label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total Taxes</label>
             <input type="number" step="any" id="md-taxes" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">After Disc. Break</label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">P&amp;L after RULE break</label>
             <input type="number" step="any" id="md-after-rule" placeholder="Optional" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Rules Followed? <span class="text-[10px]">(loss/trade/DD limits)</span></label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Rules Followed?</label>
             <select id="md-rules" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
               <option value="">—</option>
               <option value="Yes">Yes</option>
@@ -800,7 +566,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discipline Followed? <span class="text-[10px]">(no FOMO/revenge)</span></label>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Discipline Followed?</label>
             <select id="md-discipline" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
               <option value="">—</option>
               <option value="Yes">Yes</option>
@@ -842,66 +608,14 @@
     </div>
   </div>
 
-  <!-- MODAL: Quick Calculator -->
-  <div id="modal-calc" class="fixed inset-0 z-[58] hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-xs safe-pb overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <h3 class="text-sm font-bold">Quick Calculator</h3>
-          <p id="calc-target-label" class="text-[10px] text-slate-400">Tap a number field first to insert directly</p>
-        </div>
-        <button type="button" data-close="modal-calc" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-lg leading-none cursor-pointer">&times;</button>
-      </div>
-      <div class="p-3.5 space-y-3">
-        <div class="rounded-xl bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 px-3 py-2.5 text-right">
-          <div id="calc-expr" class="text-[11px] text-slate-400 truncate min-h-[16px] tabular-nums">0</div>
-          <div id="calc-result" class="text-2xl font-bold text-slate-900 dark:text-white truncate tabular-nums">0</div>
-        </div>
-        <div class="grid grid-cols-4 gap-2 text-sm font-semibold">
-          <button type="button" data-calc-action="clear" class="py-3 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 active:scale-95 transition cursor-pointer">C</button>
-          <button type="button" data-calc-action="back" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition cursor-pointer">&larr;</button>
-          <button type="button" data-calc-val="%" class="py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition cursor-pointer">%</button>
-          <button type="button" data-calc-val="/" class="py-3 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/25 active:scale-95 transition cursor-pointer">&divide;</button>
-
-          <button type="button" data-calc-val="7" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">7</button>
-          <button type="button" data-calc-val="8" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">8</button>
-          <button type="button" data-calc-val="9" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">9</button>
-          <button type="button" data-calc-val="*" class="py-3 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/25 active:scale-95 transition cursor-pointer">&times;</button>
-
-          <button type="button" data-calc-val="4" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">4</button>
-          <button type="button" data-calc-val="5" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">5</button>
-          <button type="button" data-calc-val="6" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">6</button>
-          <button type="button" data-calc-val="-" class="py-3 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/25 active:scale-95 transition cursor-pointer">&minus;</button>
-
-          <button type="button" data-calc-val="1" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">1</button>
-          <button type="button" data-calc-val="2" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">2</button>
-          <button type="button" data-calc-val="3" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">3</button>
-          <button type="button" data-calc-val="+" class="py-3 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/25 active:scale-95 transition cursor-pointer">+</button>
-
-          <button type="button" data-calc-action="negate" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">&plusmn;</button>
-          <button type="button" data-calc-val="0" class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">0</button>
-          <button type="button" data-calc-val="." class="py-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition cursor-pointer">.</button>
-          <button type="button" data-calc-action="equals" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white active:scale-95 transition cursor-pointer">=</button>
-        </div>
-        <button type="button" id="btn-calc-use" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
-          Use Result in Active Field
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: Settings -->
   <div id="modal-settings" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-3">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto safe-pb">
       <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
         <h3 class="text-base font-bold">Journal Settings</h3>
-        <button type="button" data-close="modal-settings" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-lg leading-none cursor-pointer">&times;</button>
+        <button data-close="modal-settings" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
       </div>
       <form id="form-settings" class="p-4 space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Your Name</label>
-          <input type="text" maxlength="40" id="set-user-name" placeholder="Optional" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
-        </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Base Starting Capital (First Month)</label>
           <input type="number" step="any" id="set-base-capital" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-emerald-500 outline-none" />
@@ -934,7 +648,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Max Daily Loss</label>
-              <input type="number" step="any" min="0" id="set-max-daily-loss" placeholder="e.g. 2000" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-amber-500 outline-none" />
+              <input type="number" step="any" min="0" id="set-max-daily-loss" placeholder="e.g. 1500" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-850 px-3 py-2 text-sm tabular-nums focus:ring-2 focus:ring-amber-500 outline-none" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Max Trades / Day</label>
@@ -960,7 +674,7 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-sm safe-pb">
       <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
         <h3 class="text-base font-bold">Add New Month</h3>
-        <button type="button" data-close="modal-add-month" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-lg leading-none cursor-pointer">&times;</button>
+        <button data-close="modal-add-month" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
       </div>
       <form id="form-add-month" class="p-4 space-y-4">
         <div class="grid grid-cols-2 gap-3">
@@ -986,15 +700,15 @@
     </div>
   </div>
 
-  <!-- MODAL: Starting Capital -->
+  <!-- MODAL: Starting Capital (Auto-Rollover vs Manual) -->
   <div id="modal-capital" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-3">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto safe-pb">
       <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h3 class="text-base font-bold">Starting Capital &mdash; <span id="cap-month-label"></span></h3>
+          <h3 class="text-base font-bold">Starting Capital — <span id="cap-month-label"></span></h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">Choose auto-rollover or enter your exact opening balance</p>
         </div>
-        <button type="button" data-close="modal-capital" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-lg leading-none cursor-pointer">&times;</button>
+        <button data-close="modal-capital" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
       </div>
       <form id="form-capital" class="p-4 space-y-4">
         <div class="space-y-2">
@@ -1030,7 +744,7 @@
           <h3 class="text-base font-bold" id="cf-modal-title">Log Deposit / Withdrawal</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">Record funds added or profits withdrawn</p>
         </div>
-        <button type="button" data-close="modal-cashflow" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-lg leading-none cursor-pointer">&times;</button>
+        <button data-close="modal-cashflow" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
       </div>
       <form id="form-cashflow" class="p-4 space-y-4">
         <input type="hidden" id="cf-edit-id" value="" />
@@ -1063,7 +777,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Export / Import / Data Backup -->
+  <!-- MODAL: Export / Data Backup -->
   <div id="modal-export" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-3">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto safe-pb">
       <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
@@ -1071,23 +785,18 @@
           <h3 class="text-base font-bold">Export &amp; Backup Data</h3>
           <p id="export-backup-status" class="text-[11px] text-slate-500 dark:text-slate-400">No backup yet</p>
         </div>
-        <button type="button" data-close="modal-export" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 text-lg leading-none cursor-pointer">&times;</button>
+        <button data-close="modal-export" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
       </div>
       <div class="p-4 space-y-3">
-        <button id="btn-csv-month" type="button" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer transition">
+        <button id="btn-csv-month" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer transition">
           <span>Export Current Month (CSV)</span>
           <span class="text-xs text-slate-400">.csv</span>
         </button>
-        <button id="btn-csv-all" type="button" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer transition">
+        <button id="btn-csv-all" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer transition">
           <span>Export All Months (CSV)</span>
           <span class="text-xs text-slate-400">.csv</span>
         </button>
-        <label class="w-full flex items-center justify-between p-3 rounded-xl border border-dashed border-indigo-500/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 text-sm font-medium text-indigo-600 dark:text-indigo-400 cursor-pointer transition">
-          <span>Import from Excel / CSV</span>
-          <input type="file" id="input-csv-import" accept=".csv,text/csv" class="hidden" />
-          <span class="text-xs">.csv</span>
-        </label>
-        <button id="btn-json-export" type="button" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer transition">
+        <button id="btn-json-export" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium cursor-pointer transition">
           <span>Download Full Backup (JSON)</span>
           <span class="text-xs text-slate-400">.json</span>
         </button>
@@ -1097,7 +806,7 @@
           <span class="text-xs">Choose file</span>
         </label>
         <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
-          <button id="btn-reset-all" type="button" class="w-full p-2.5 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer transition">
+          <button id="btn-reset-all" class="w-full p-2.5 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer transition">
             Clear All Entries &amp; Reset to Empty Template
           </button>
         </div>
@@ -1105,12 +814,8 @@
     </div>
   </div>
 
-  <!-- Toast Notification (with optional Undo action & countdown bar) -->
-  <div id="toast" class="fixed bottom-24 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-[60] hidden items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg overflow-hidden">
-    <span id="toast-msg" class="text-center sm:text-left"></span>
-    <button id="toast-undo-btn" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-bold cursor-pointer transition">Undo</button>
-    <div id="toast-progress" class="absolute bottom-0 left-0 right-0 h-[2.5px] bg-emerald-500"></div>
-  </div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-24 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 text-center sm:text-left z-[60] hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg transition-all"></div>
 
   <datalist id="rule-break-presets">
     <option value="Revenge Trading"></option>
@@ -1130,23 +835,6 @@
       const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const RULE_BREAK_PRESETS = ['Revenge Trading', 'FOMO', 'Cluttered Mind', 'Overtrading', 'Moved Stop Loss', 'Entered Early', 'Ignored Setup'];
 
-      const DEFAULT_RULES = [
-        { id: 'r_1', text: 'Call + Put Writers > 3 cr.' },
-        { id: 'r_2', text: 'Do only 3 Quality trades a day.' },
-        { id: 'r_3', text: 'SL limit must be Rs 2000.' },
-        { id: 'r_4', text: 'Always check Data Ratio first to decide whether it is a good trading day or not.' },
-        { id: 'r_5', text: 'Before taking any entry always keep in mind: Risk Management is the main factor for trading psychology.' },
-        { id: 'r_6', text: 'Whatever hits first, SL limit or Profit limit, I should close the system.' },
-        { id: 'r_7', text: "Take 5 mins break if you book any trade. Don't rush for entries. Always calculate your risk first. Protect your capital first." },
-        { id: 'r_8', text: 'Avoid Monthly Expiries.' },
-        { id: 'r_9', text: 'Discipline and Consistency is the key to get Success in Trading.' },
-        { id: 'r_10', text: 'Focus on the Process.' }
-      ];
-
-      function cloneDefaultRules() {
-        return DEFAULT_RULES.map(r => ({ ...r }));
-      }
-
       function createMonthDays(year, monthIndex) {
         const numDays = new Date(year, monthIndex + 1, 0).getDate();
         const days = [];
@@ -1162,7 +850,6 @@
             t3: '',
             t4: '',
             tradesOverride: '',
-            brokerageOverride: '',
             taxes: '',
             afterRuleBreak: '',
             ruleBreakReason: '',
@@ -1177,7 +864,6 @@
       function createDefaultState() {
         return {
           settings: {
-            userName: '',
             baseCapital: 15000,
             brokeragePerTrade: 20,
             currency: '₹',
@@ -1188,10 +874,8 @@
             theme: 'dark'
           },
           meta: {
-            lastBackupAt: null,
-            onboardingDone: false
+            lastBackupAt: null
           },
-          rules: cloneDefaultRules(),
           activeMonthId: '2027-01',
           months: [
             { id: '2027-01', label: 'Jan 2027', year: 2027, monthIndex: 0, capitalOverride: '', cashFlows: [], days: createMonthDays(2027, 0) },
@@ -1207,20 +891,12 @@
         Object.keys(def.settings).forEach(k => {
           if (parsed.settings[k] === undefined) parsed.settings[k] = def.settings[k];
         });
-        if (!parsed.meta || typeof parsed.meta !== 'object') parsed.meta = { ...def.meta };
+        if (!parsed.meta || typeof parsed.meta !== 'object') parsed.meta = { lastBackupAt: null };
         if (parsed.meta.lastBackupAt === undefined) parsed.meta.lastBackupAt = null;
-        if (parsed.meta.onboardingDone === undefined) parsed.meta.onboardingDone = false;
-        if (!Array.isArray(parsed.rules)) parsed.rules = cloneDefaultRules();
         parsed.months.forEach(m => {
           if (!Array.isArray(m.cashFlows)) m.cashFlows = [];
           if (m.capitalOverride === undefined) m.capitalOverride = '';
-          if (!Array.isArray(m.days)) {
-            m.days = createMonthDays(m.year || 2027, m.monthIndex || 0);
-          } else {
-            m.days.forEach(d => {
-              if (d.brokerageOverride === undefined) d.brokerageOverride = '';
-            });
-          }
+          if (!Array.isArray(m.days)) m.days = createMonthDays(m.year || 2027, m.monthIndex || 0);
         });
         if (!parsed.activeMonthId || !parsed.months.some(m => m.id === parsed.activeMonthId)) {
           parsed.activeMonthId = parsed.months[0].id;
@@ -1229,27 +905,15 @@
       }
 
       let state = loadState();
-      let activeView = 'home'; // 'home' | 'months' | 'month-detail' | 'cashflow' | 'settings'
-      let selectedFY = null; // e.g. 'FY 2026-27' or 'all'
+      let activeView = 'home';
+      let selectedFY = null;
       let currentFilter = 'all';
-      let cfTypeFilter = 'all'; // 'all' | 'deposit' | 'withdrawal'
-      const collapsedCFMonths = new Set();
-      let cfCollapseInitialized = false;
       let showWeekends = true;
-      let compactTable = false;
-      let lastHapticWarnState = false;
       let dismissedBackupBanner = false;
-      let dayModalMode = 'trades'; // 'trades' | 'total'
-      let dayTotalAnchor = 'gross'; // 'gross' | 'net'
       let chartsExpanded = window.innerWidth >= 768;
-      let rulesExpanded = window.innerWidth >= 768;
       let confirmClearDayTimer = null;
       let confirmResetAllTimer = null;
-      let confirmDelMonthId = null;
-      let confirmDelMonthTimer = null;
       let deferredInstallPrompt = null;
-      let lastNumericInput = null;
-      let calcExpr = '';
       let chartHomeMonthly = null;
       let chartEquity = null;
       let chartDaily = null;
@@ -1260,7 +924,9 @@
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) return migrateState(JSON.parse(raw));
+          if (raw) {
+            return migrateState(JSON.parse(raw));
+          }
         } catch (e) {
           console.warn('Could not load saved state:', e);
         }
@@ -1275,83 +941,12 @@
         }
       }
 
-      function showToast(msg, undoCallback = null) {
+      function showToast(msg) {
         const el = document.getElementById('toast');
-        const msgEl = document.getElementById('toast-msg');
-        const undoBtn = document.getElementById('toast-undo-btn');
-        const progEl = document.getElementById('toast-progress');
-        if (!el || !msgEl) return;
-        const duration = typeof undoCallback === 'function' ? 4200 : 2400;
-        msgEl.textContent = msg;
-        if (undoBtn) {
-          undoBtn.classList.toggle('hidden', typeof undoCallback !== 'function');
-          undoBtn.onclick = typeof undoCallback === 'function'
-            ? () => {
-                clearTimeout(el._timer);
-                el.classList.add('hidden');
-                el.classList.remove('flex', 'toast-enter');
-                undoCallback();
-              }
-            : null;
-        }
-        el.style.setProperty('--toast-duration', `${duration}ms`);
-        el.classList.remove('hidden', 'toast-enter');
-        void el.offsetWidth; // restart enter & progress animations
-        el.classList.add('flex', 'toast-enter');
-        if (progEl) {
-          progEl.style.animation = 'none';
-          void progEl.offsetWidth;
-          progEl.style.animation = '';
-        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
         clearTimeout(el._timer);
-        el._timer = setTimeout(() => {
-          el.classList.add('hidden');
-          el.classList.remove('flex', 'toast-enter');
-        }, duration);
-      }
-
-      const prefersReducedMotion = () =>
-        typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      function animateValue(el, targetVal, formatter, duration = 360) {
-        if (!el) return;
-        const end = Number(targetVal) || 0;
-        if (prefersReducedMotion()) {
-          el.textContent = formatter(end);
-          el.dataset.lastNum = String(end);
-          return;
-        }
-        const start = el.dataset.lastNum !== undefined ? Number(el.dataset.lastNum) : 0;
-        el.dataset.lastNum = String(end);
-        if (Math.abs(end - start) < 0.01) {
-          el.textContent = formatter(end);
-          return;
-        }
-        const startTime = performance.now();
-        function step(now) {
-          const t = Math.min(1, (now - startTime) / duration);
-          const eased = 1 - Math.pow(1 - t, 3);
-          const cur = start + (end - start) * eased;
-          el.textContent = formatter(cur);
-          if (t < 1) requestAnimationFrame(step);
-          else el.textContent = formatter(end);
-        }
-        requestAnimationFrame(step);
-      }
-
-      function pulseElement(el, className) {
-        if (!el || prefersReducedMotion()) return;
-        el.classList.remove(className);
-        void el.offsetWidth;
-        el.classList.add(className);
-      }
-
-      function haptic(ms = 15) {
-        try {
-          if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(ms);
-        } catch { /* ignore unsupported environments */ }
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
       function toNum(v) {
@@ -1372,15 +967,6 @@
         return `${sign}${cur}${abs}`;
       }
 
-      function fmtCompactMoney(val) {
-        const cur = state.settings.currency || '₹';
-        const n = Number(val) || 0;
-        const sign = n > 0 ? '+' : n < 0 ? '-' : '';
-        const abs = Math.abs(n);
-        if (abs >= 1000) return `${sign}${cur}${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
-        return `${sign}${cur}${Math.round(abs)}`;
-      }
-
       function fmtShortDate(iso) {
         if (!iso || typeof iso !== 'string') return '';
         const parts = iso.split('-');
@@ -1393,11 +979,6 @@
         return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : iso;
       }
 
-      function getTodayIso() {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      }
-
       function escapeHtml(str) {
         return String(str ?? '')
           .replace(/&/g, '&amp;')
@@ -1407,22 +988,12 @@
       }
 
       function getRuleBreakPillClass(reason) {
-        const r = (reason || '').toLowerCase();
-        if (r.includes('revenge')) return 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+        const r = String(reason || '').toLowerCase();
+        if (r.includes('revenge')) return 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30';
         if (r.includes('fomo')) return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
         if (r.includes('overtrad')) return 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30';
-        if (r.includes('stop loss') || r.includes('sl')) return 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/30';
-        if (r.includes('early') || r.includes('clutter') || r.includes('ignored')) return 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30';
-        return 'bg-slate-200/80 dark:bg-slate-700/70 text-slate-700 dark:text-slate-200 border-slate-300/60 dark:border-slate-600/60';
-      }
-
-      function getHeatTintStyle(net, maxAbsNet, isDark) {
-        if (!net || maxAbsNet <= 0) return '';
-        const intensity = Math.min(1, Math.abs(net) / maxAbsNet);
-        const alpha = (0.04 + intensity * (isDark ? 0.14 : 0.10)).toFixed(3);
-        return net > 0
-          ? `background-color: rgba(16, 185, 129, ${alpha});`
-          : `background-color: rgba(244, 63, 94, ${alpha});`;
+        if (r.includes('stop loss') || r.includes('moved')) return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30';
+        return 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700';
       }
 
       function hasJournalData() {
@@ -1430,7 +1001,7 @@
           (Array.isArray(m.cashFlows) && m.cashFlows.length > 0) ||
           m.days.some(d =>
             hasVal(d.t1) || hasVal(d.t2) || hasVal(d.t3) || hasVal(d.t4) ||
-            hasVal(d.tradesOverride) || hasVal(d.brokerageOverride) || hasVal(d.taxes) || hasVal(d.afterRuleBreak) ||
+            hasVal(d.tradesOverride) || hasVal(d.taxes) || hasVal(d.afterRuleBreak) ||
             d.rulesFollowed !== '' || d.disciplineFollowed !== '' ||
             (d.ruleBreakReason || '').trim() !== '' || (d.remark || '').trim() !== ''
           )
@@ -1457,24 +1028,22 @@
 
       function computeDay(day) {
         const tradesList = [day.t1, day.t2, day.t3, day.t4];
-        const gross = tradesList.reduce((acc, v) => acc + toNum(v), 0);
+        const afterDisc = toNum(day.afterRuleBreak);
+        const gross = tradesList.reduce((acc, v) => acc + toNum(v), 0) + afterDisc;
         const autoCount = tradesList.filter(hasVal).length;
         const tradeCount = hasVal(day.tradesOverride) ? Math.max(0, Math.round(toNum(day.tradesOverride))) : autoCount;
-        const autoBrokerage = tradeCount * toNum(state.settings.brokeragePerTrade);
-        const hasBrokOverride = hasVal(day.brokerageOverride);
-        const brokerage = hasBrokOverride ? Math.max(0, toNum(day.brokerageOverride)) : autoBrokerage;
+        const brokerage = tradeCount * toNum(state.settings.brokeragePerTrade);
         const taxes = toNum(day.taxes);
         const net = state.settings.taxesIncludeBrokerage ? (gross - taxes) : (gross - brokerage - taxes);
-        const isTradingDay = tradeCount > 0 || hasVal(day.t1) || hasVal(day.t2) || hasVal(day.t3) || hasVal(day.t4);
+        const isTradingDay = tradeCount > 0 || hasVal(day.t1) || hasVal(day.t2) || hasVal(day.t3) || hasVal(day.t4) || hasVal(day.afterRuleBreak);
         const maxDailyLoss = Math.abs(toNum(state.settings.maxDailyLoss));
         const maxTradesPerDay = Math.max(0, Math.round(toNum(state.settings.maxTradesPerDay)));
         const lossBreached = maxDailyLoss > 0 && isTradingDay && net <= -maxDailyLoss;
         const tradesBreached = maxTradesPerDay > 0 && tradeCount > maxTradesPerDay;
         const isLimitBreached = lossBreached || tradesBreached;
-        return { gross, tradeCount, autoBrokerage, hasBrokOverride, brokerage, taxes, net, isTradingDay, lossBreached, tradesBreached, isLimitBreached };
+        return { gross, tradeCount, brokerage, taxes, net, isTradingDay, lossBreached, tradesBreached, isLimitBreached };
       }
 
-      // Financial Year helper (1 April – 31 March)
       function getFinancialYear(year, monthIndex) {
         const startYear = monthIndex >= 3 ? year : year - 1;
         const endYearShort = String(startYear + 1).slice(-2);
@@ -1513,6 +1082,7 @@
         let yearlyGross = 0;
         const fyRunningNet = {};
         const fyMonthCount = {};
+        const dailyLossCap = Math.abs(toNum(state.settings.maxDailyLoss));
 
         for (const m of sorted) {
           const fy = getFinancialYear(m.year, m.monthIndex);
@@ -1532,6 +1102,7 @@
           const netCashFlow = totalDeposits - totalWithdrawals;
 
           let sumGross = 0, sumTrades = 0, sumBrokerage = 0, sumTaxes = 0, sumNet = 0;
+          let sumAfterDiscBreak = 0, afterDiscBreakCount = 0;
           let tradingDays = 0, wins = 0, losses = 0;
           let totalWinAmt = 0, totalLossAmt = 0;
           let bestDay = null, worstDay = null;
@@ -1541,9 +1112,7 @@
           let curStreakType = 'none', curStreakCount = 0;
           let bestWinStreak = 0, bestLossStreak = 0;
           let limitBreachCount = 0;
-          let potentialSavings = 0;
-          let ruleBreakLossDays = 0;
-          let limitExcessDays = 0;
+          let potentialSavings = 0, ruleBreakLossDays = 0, limitExcessDays = 0;
           const dowPnL = [0, 0, 0, 0, 0];
           const ruleBreakCosts = {};
 
@@ -1564,6 +1133,10 @@
             sumBrokerage += c.brokerage;
             sumTaxes += c.taxes;
             sumNet += c.net;
+            if (hasVal(d.afterRuleBreak)) {
+              sumAfterDiscBreak += toNum(d.afterRuleBreak);
+              afterDiscBreakCount++;
+            }
             if (c.isLimitBreached) limitBreachCount++;
 
             if (c.isTradingDay) {
@@ -1581,8 +1154,16 @@
               }
               if (bestDay === null || c.net > bestDay.net) bestDay = { date: d.date, net: c.net };
               if (worstDay === null || c.net < worstDay.net) worstDay = { date: d.date, net: c.net };
+
               const dowIdx = new Date(d.date + 'T00:00:00').getDay();
               if (dowIdx >= 1 && dowIdx <= 5) dowPnL[dowIdx - 1] += c.net;
+
+              // "What-If" Savings:
+              // Only count the excess loss beyond the configured Max Daily Loss limit
+              if (dailyLossCap > 0 && c.net < -dailyLossCap) {
+                potentialSavings += Math.abs(c.net) - dailyLossCap;
+                limitExcessDays++;
+              }
             }
 
             if (d.rulesFollowed === 'Yes') { rulesYes++; rulesYesPnL += c.net; }
@@ -1594,18 +1175,6 @@
             if (reasonKey || d.disciplineFollowed === 'No') {
               const label = reasonKey || 'Unspecified discipline break';
               ruleBreakCosts[label] = (ruleBreakCosts[label] || 0) + c.net;
-            }
-
-            // Track avoidable losses without double-counting:
-            // 1. Rules = No on a losing day -> count entire day's loss
-            // 2. Otherwise, net loss exceeding Max Daily Loss -> count only excess beyond limit
-            const dailyLossCap = Math.abs(toNum(state.settings.maxDailyLoss));
-            if (d.rulesFollowed === 'No' && c.isTradingDay && c.net < 0) {
-              potentialSavings += Math.abs(c.net);
-              ruleBreakLossDays++;
-            } else if (dailyLossCap > 0 && c.isTradingDay && c.net < -dailyLossCap) {
-              potentialSavings += (Math.abs(c.net) - dailyLossCap);
-              limitExcessDays++;
             }
 
             runningTradingEquity += c.net;
@@ -1640,7 +1209,6 @@
           const expectancy = tradingDays > 0 ? ((winRate / 100) * avgWin) - (lossRate * Math.abs(avgLoss)) : 0;
           const rulesTotal = rulesYes + rulesNo;
           const discTotal = discYes + discNo;
-
           fyRunningNet[fy] = (fyRunningNet[fy] || 0) + sumNet;
           fyMonthCount[fy] = (fyMonthCount[fy] || 0) + 1;
           yearlyNet += sumNet;
@@ -1649,11 +1217,13 @@
 
           byId[m.id] = {
             fy, initialCap, autoCap, isManualCap, afterPnL, sumGross, sumTrades, sumBrokerage, sumTaxes, sumNet,
+            sumAfterDiscBreak, afterDiscBreakCount,
+            potentialSavings, ruleBreakLossDays, limitExcessDays,
+            hypotheticalNetPnL: sumNet + potentialSavings,
             cumNetPnL: fyRunningNet[fy], cumMonthCount: fyMonthCount[fy],
             totalDeposits, totalWithdrawals, netCashFlow,
             drawdownPct, limitBreachCount, tradingDays, wins, losses, winRate, avgWin, avgLoss,
             payoffRatio, expectancy, curStreakType, curStreakCount, bestWinStreak, bestLossStreak,
-            potentialSavings, hypotheticalNetPnL: sumNet + potentialSavings, ruleBreakLossDays, limitExcessDays,
             dowPnL, ruleBreakCosts,
             bestDay, worstDay, rulesYes, rulesNo, discYes, discNo,
             rulesPct: rulesTotal > 0 ? (rulesYes / rulesTotal) * 100 : null,
@@ -1672,7 +1242,8 @@
 
       function getDefaultDayIndex(month) {
         if (!month || !Array.isArray(month.days) || month.days.length === 0) return 0;
-        const todayIso = getTodayIso();
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const idx = month.days.findIndex(d => d.date === todayIso);
         return idx >= 0 ? idx : 0;
       }
@@ -1682,17 +1253,9 @@
         const label = document.getElementById('toggle-charts-label');
         const icon = document.getElementById('toggle-charts-icon');
         if (!container) return;
-        container.classList.toggle('is-collapsed', !chartsExpanded);
+        container.classList.toggle('hidden', !chartsExpanded);
         if (label) label.textContent = chartsExpanded ? 'Hide Analytics Charts' : 'Show Analytics Charts';
         if (icon) icon.style.transform = chartsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
-      }
-
-      function applyRulesToggleUI() {
-        const body = document.getElementById('rules-body-container');
-        const icon = document.getElementById('toggle-rules-icon');
-        if (!body) return;
-        body.classList.toggle('is-collapsed', !rulesExpanded);
-        if (icon) icon.style.transform = rulesExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
       }
 
       function resetConfirmButtons() {
@@ -1743,7 +1306,6 @@
         const titleEl = document.getElementById('header-title');
         const subEl = document.getElementById('header-subtitle');
         const fab = document.getElementById('fab-log-day');
-        const userName = (state.settings.userName || '').trim();
 
         if (activeView === 'month-detail') {
           backBtn.classList.remove('hidden');
@@ -1758,7 +1320,7 @@
           fab.classList.add('hidden');
           fab.classList.remove('flex');
           const titles = {
-            home: [userName ? `${userName}'s Trading Journal` : 'Trading Journal', userName ? `Welcome back, ${userName}` : 'Overview & Yearly P&L'],
+            home: ['Trading Journal', 'Overview & Yearly P&L'],
             months: ['Monthly P&L', 'Tap a month to view & log trades'],
             cashflow: ['Cash Flow', 'Deposits & profit withdrawals'],
             settings: ['Settings', 'Preferences, guardrails & backups']
@@ -1806,49 +1368,6 @@
         }
       }
 
-      function renderTradingRules() {
-        const listEl = document.getElementById('trading-rules-list');
-        const badgeEl = document.getElementById('rules-count-badge');
-        if (!listEl) return;
-        const rules = Array.isArray(state.rules) ? state.rules : [];
-        if (badgeEl) badgeEl.textContent = `${rules.length}`;
-        if (rules.length === 0) {
-          listEl.innerHTML = `<li class="text-xs text-slate-400 text-center py-4">No rules yet. Add your first rule above or tap <strong>Restore defaults</strong>.</li>`;
-          return;
-        }
-        listEl.innerHTML = rules.map((r, i) => `
-          <li class="flex items-start justify-between gap-2.5 px-3 py-2 rounded-xl bg-slate-50/80 dark:bg-slate-850/50 border border-slate-200/70 dark:border-slate-800/80 text-xs">
-            <div class="flex items-start gap-2 min-w-0">
-              <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold text-[10px] flex items-center justify-center shrink-0 tabular-nums mt-0.5">${i + 1}</span>
-              <span class="text-slate-700 dark:text-slate-200 leading-snug break-words">${escapeHtml(r.text)}</span>
-            </div>
-            <button type="button" data-del-rule="${r.id}" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer shrink-0 transition" title="Delete rule">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-          </li>
-        `).join('');
-
-        listEl.querySelectorAll('[data-del-rule]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const targetId = btn.dataset.delRule;
-            const currentRules = Array.isArray(state.rules) ? state.rules : [];
-            const idx = currentRules.findIndex(r => r.id === targetId);
-            if (idx < 0) return;
-            const removed = currentRules[idx];
-            state.rules = currentRules.filter(r => r.id !== targetId);
-            saveState();
-            renderTradingRules();
-            haptic(12);
-            showToast('Rule removed', () => {
-              state.rules.splice(idx, 0, removed);
-              saveState();
-              renderTradingRules();
-              showToast('Rule restored');
-            });
-          });
-        });
-      }
-
       function renderAll() {
         applyTheme();
         const computed = computeAllMonths();
@@ -1860,14 +1379,11 @@
 
         if (activeView === 'home') {
           renderHomeView(computed);
-          applyRulesToggleUI();
-          renderTradingRules();
         } else if (activeView === 'months') {
           renderMonthsView(computed);
         } else if (activeView === 'month-detail') {
           renderMonthTabs(computed);
           renderKPIs(stats);
-          updateStickyMonthBar(activeMonth, stats);
           renderMonthlyDDGuardrail(stats);
           renderSecondaryStats(stats);
           renderCalendarHeatmap(activeMonth);
@@ -1878,9 +1394,6 @@
         } else if (activeView === 'cashflow') {
           renderAllCashFlowsView();
         } else if (activeView === 'settings') {
-          const profInput = document.getElementById('input-profile-name');
-          if (profInput) profInput.value = state.settings.userName || '';
-
           const lossLimit = Math.abs(toNum(state.settings.maxDailyLoss));
           const maxTrades = Math.max(0, Math.round(toNum(state.settings.maxTradesPerDay)));
           const ddLimit = Math.abs(toNum(state.settings.monthlyDrawdownLimitPct));
@@ -1914,12 +1427,6 @@
         const emptyEl = document.getElementById('home-empty-state');
         if (emptyEl) emptyEl.classList.toggle('hidden', hasJournalData());
 
-        const greetEl = document.getElementById('home-empty-greeting');
-        if (greetEl) {
-          const nm = (state.settings.userName || '').trim();
-          greetEl.textContent = nm ? `Welcome, ${nm}!` : 'Welcome to your Trading Journal';
-        }
-
         const currentFY = resolveSelectedFY();
         populateFYSelect(document.getElementById('home-fy-select'), currentFY);
 
@@ -1950,15 +1457,15 @@
         const yearlyRoi = roiDenom > 0 ? (periodNet / roiDenom) * 100 : 0;
         const winRate = totalTradingDays > 0 ? (totalWins / totalTradingDays) * 100 : 0;
 
-        animateValue(document.getElementById('home-current-balance'), currentBal, (v) => fmtMoney(v));
-        animateValue(document.getElementById('home-start-cap'), baseCap, (v) => fmtMoney(v));
+        document.getElementById('home-current-balance').textContent = fmtMoney(currentBal);
+        document.getElementById('home-start-cap').textContent = fmtMoney(baseCap);
         const ynLabelEl = document.getElementById('home-yearly-net-label');
         if (ynLabelEl) ynLabelEl.textContent = currentFY === 'all' ? 'All-Time Net P&L' : `${currentFY} Net P&L`;
         const ynEl = document.getElementById('home-yearly-net');
-        animateValue(ynEl, periodNet, (v) => fmtMoney(v, true));
+        ynEl.textContent = fmtMoney(periodNet, true);
         ynEl.className = `font-semibold text-sm ${periodNet > 0 ? 'text-emerald-400' : periodNet < 0 ? 'text-rose-400' : 'text-white'}`;
         const ncfEl = document.getElementById('home-net-cf');
-        animateValue(ncfEl, netCf, (v) => fmtMoney(v, true));
+        ncfEl.textContent = fmtMoney(netCf, true);
         ncfEl.className = `font-semibold text-sm ${netCf > 0 ? 'text-emerald-300' : netCf < 0 ? 'text-rose-300' : 'text-white'}`;
 
         const roiBadge = document.getElementById('home-roi-badge');
@@ -1973,8 +1480,8 @@
           { label: 'Total Deposits', value: fmtMoney(totalDeposits), sub: 'Money added', cls: 'text-emerald-600 dark:text-emerald-400' },
           { label: 'Withdrawals', value: fmtMoney(totalWithdrawals), sub: `${winRate.toFixed(0)}% win rate`, cls: 'text-rose-600 dark:text-rose-400' }
         ];
-        document.getElementById('home-kpi-grid').innerHTML = kpis.map((k, i) => `
-          <div class="stagger-item bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm" style="--i:${i}">
+        document.getElementById('home-kpi-grid').innerHTML = kpis.map(k => `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
             <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block truncate">${k.label}</span>
             <div class="text-base sm:text-lg font-bold tabular-nums mt-1 ${k.cls}">${k.value}</div>
             <span class="text-[10px] text-slate-400 block mt-0.5 truncate">${k.sub}</span>
@@ -1982,11 +1489,11 @@
         `).join('');
 
         const grid = document.getElementById('home-months-grid');
-        grid.innerHTML = sorted.map((m, i) => {
+        grid.innerHTML = sorted.map(m => {
           const s = computed.byId[m.id];
           const cls = s.sumNet > 0 ? 'text-emerald-600 dark:text-emerald-400' : s.sumNet < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400';
           return `
-            <button type="button" data-open-month="${m.id}" class="stagger-item text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 shadow-sm active:scale-[0.98] transition cursor-pointer" style="--i:${i}">
+            <button data-open-month="${m.id}" class="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 shadow-sm active:scale-[0.98] transition cursor-pointer">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${m.label}</span>
                 <span class="text-[10px] text-slate-400">${s.tradingDays}d</span>
@@ -2021,7 +1528,7 @@
             responsive: true, maintainAspectRatio: false,
             plugins: {
               legend: { display: false },
-              tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y, true)}` } }
+              tooltip: { callbacks: { label: (ctx) => fmtMoney(ctx.parsed.y, true) } }
             },
             scales: {
               x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
@@ -2039,125 +1546,59 @@
         const sorted = currentFY === 'all'
           ? allSorted
           : allSorted.filter(m => getFinancialYear(m.year, m.monthIndex) === currentFY);
-        const canDelete = state.months.length > 1;
         const grid = document.getElementById('months-list-grid');
-        grid.innerHTML = sorted.map((m, i) => {
+        grid.innerHTML = sorted.map(m => {
           const s = computed.byId[m.id];
           const netCls = s.sumNet > 0 ? 'text-emerald-600 dark:text-emerald-400' : s.sumNet < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300';
           const badgeCls = s.sumNet > 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : s.sumNet < 0 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500';
-          const isArmed = confirmDelMonthId === m.id;
           return `
-            <div class="stagger-item bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 rounded-2xl p-4 shadow-sm transition flex flex-col gap-3" style="--i:${i}">
-              <button type="button" data-open-month="${m.id}" class="text-left flex flex-col gap-3 active:scale-[0.99] transition cursor-pointer">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex items-center gap-1.5">
-                      <h3 class="text-base font-bold text-slate-900 dark:text-white">${m.label}</h3>
-                      <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${s.fy}</span>
-                    </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Start: ${fmtMoney(s.initialCap)} ${s.isManualCap ? '(Manual)' : '(Auto)'}</p>
+            <button data-open-month="${m.id}" class="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 rounded-2xl p-4 shadow-sm active:scale-[0.99] transition cursor-pointer flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">${m.label}</h3>
+                    <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${s.fy}</span>
                   </div>
-                  <span class="text-xs font-bold px-2.5 py-1 rounded-lg tabular-nums ${badgeCls}">${fmtMoney(s.sumNet, true)}</span>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Start: ${fmtMoney(s.initialCap)} ${s.isManualCap ? '(Manual)' : '(Auto)'}</p>
                 </div>
-                <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px] tabular-nums">
-                  <div>
-                    <span class="text-slate-400 block">Gross</span>
-                    <strong class="${s.sumGross >= 0 ? 'text-slate-800 dark:text-slate-100' : 'text-rose-500'}">${fmtMoney(s.sumGross, true)}</strong>
-                  </div>
-                  <div>
-                    <span class="text-slate-400 block">Trades / Win</span>
-                    <strong class="text-slate-800 dark:text-slate-100">${s.sumTrades} • ${s.winRate.toFixed(0)}%</strong>
-                  </div>
-                  <div class="text-right">
-                    <span class="text-slate-400 block">Closing Bal.</span>
-                    <strong class="${netCls}">${fmtMoney(s.afterPnL)}</strong>
-                  </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg tabular-nums ${badgeCls}">${fmtMoney(s.sumNet, true)}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px] tabular-nums">
+                <div>
+                  <span class="text-slate-400 block">Gross</span>
+                  <strong class="${s.sumGross >= 0 ? 'text-slate-800 dark:text-slate-100' : 'text-rose-500'}">${fmtMoney(s.sumGross, true)}</strong>
                 </div>
-              </button>
-              ${canDelete ? `
-              <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end">
-                <button type="button" data-del-month="${m.id}" class="text-[11px] font-medium px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                  isArmed
-                    ? 'bg-rose-600 text-white hover:bg-rose-500 font-semibold'
-                    : 'text-slate-400 hover:text-rose-500 hover:bg-rose-500/10'
-                }">
-                  ${isArmed ? 'Tap again to delete month' : 'Delete month'}
-                </button>
-              </div>` : ''}
-            </div>
+                <div>
+                  <span class="text-slate-400 block">Trades / Win</span>
+                  <strong class="text-slate-800 dark:text-slate-100">${s.sumTrades} • ${s.winRate.toFixed(0)}%</strong>
+                </div>
+                <div class="text-right">
+                  <span class="text-slate-400 block">Closing Bal.</span>
+                  <strong class="${netCls}">${fmtMoney(s.afterPnL)}</strong>
+                </div>
+              </div>
+            </button>
           `;
         }).join('');
-
         grid.querySelectorAll('[data-open-month]').forEach(btn => {
           btn.addEventListener('click', () => switchView('month-detail', btn.dataset.openMonth));
-        });
-        grid.querySelectorAll('[data-del-month]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const targetId = btn.dataset.delMonth;
-            if (state.months.length <= 1) return;
-            if (confirmDelMonthId !== targetId) {
-              confirmDelMonthId = targetId;
-              clearTimeout(confirmDelMonthTimer);
-              confirmDelMonthTimer = setTimeout(() => {
-                confirmDelMonthId = null;
-                if (activeView === 'months') renderMonthsView(computeAllMonths());
-              }, 4000);
-              renderMonthsView(computeAllMonths());
-              return;
-            }
-            const removed = state.months.find(m => m.id === targetId);
-            state.months = state.months.filter(m => m.id !== targetId);
-            if (state.activeMonthId === targetId) state.activeMonthId = state.months[0].id;
-            confirmDelMonthId = null;
-            clearTimeout(confirmDelMonthTimer);
-            saveState();
-            renderAll();
-            showToast(`Deleted ${removed ? removed.label : 'month'}`);
-          });
         });
       }
 
       function renderAllCashFlowsView() {
         const listEl = document.getElementById('cashflow-all-list');
-        const currentFY = resolveSelectedFY();
-        populateFYSelect(document.getElementById('cf-fy-select'), currentFY);
+        const allItems = [];
+        let totalDep = 0, totalWd = 0;
 
-        document.querySelectorAll('.cf-filter-pill').forEach(btn => {
-          const active = btn.dataset.cfFilter === cfTypeFilter;
-          btn.className = `cf-filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
-            active
-              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/50'
-          }`;
-        });
-
-        const sortedMonths = [...state.months]
-          .filter(m => currentFY === 'all' || getFinancialYear(m.year, m.monthIndex) === currentFY)
-          .sort((a, b) => b.id.localeCompare(a.id));
-
-        let totalDep = 0, totalWd = 0, visibleEntries = 0;
-        const groups = [];
-
-        sortedMonths.forEach(m => {
-          const rawCfs = (m.cashFlows || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-          let mDep = 0, mWd = 0;
-          rawCfs.forEach(cf => {
+        state.months.forEach(m => {
+          (m.cashFlows || []).forEach(cf => {
             const amt = toNum(cf.amount);
-            if (cf.type === 'deposit') { totalDep += amt; mDep += amt; }
-            else { totalWd += amt; mWd += amt; }
+            if (cf.type === 'deposit') totalDep += amt;
+            else totalWd += amt;
+            allItems.push({ ...cf, monthId: m.id, monthLabel: m.label });
           });
-          const filtered = cfTypeFilter === 'all' ? rawCfs : rawCfs.filter(cf => cf.type === cfTypeFilter);
-          if (filtered.length > 0) {
-            visibleEntries += filtered.length;
-            groups.push({ monthId: m.id, monthLabel: m.label, fy: getFinancialYear(m.year, m.monthIndex), items: filtered, mDep, mWd, mNet: mDep - mWd });
-          }
         });
-
-        if (!cfCollapseInitialized && groups.length > 2) {
-          groups.slice(2).forEach(g => collapsedCFMonths.add(g.monthId));
-          cfCollapseInitialized = true;
-        }
+        allItems.sort((a, b) => b.date.localeCompare(a.date));
 
         const net = totalDep - totalWd;
         document.getElementById('cf-all-deposits').textContent = fmtMoney(totalDep);
@@ -2165,74 +1606,37 @@
         const netEl = document.getElementById('cf-all-net');
         netEl.textContent = fmtMoney(net, true);
         netEl.className = `text-sm sm:text-base font-bold mt-0.5 block ${net > 0 ? 'text-emerald-600 dark:text-emerald-400' : net < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100'}`;
-        document.getElementById('cf-entry-count').textContent = `${visibleEntries} ${visibleEntries === 1 ? 'entry' : 'entries'}`;
 
-        if (groups.length === 0) {
-          listEl.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center py-10 px-4 text-xs text-slate-400 shadow-sm">No matching cash flow entries in this view. Tap <strong>Add Entry</strong> to log one.</div>`;
+        if (allItems.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-10 px-4 text-xs text-slate-400">No deposits or withdrawals recorded yet. Tap <strong>Add Deposit / Withdrawal</strong> to log one.</div>`;
           return;
         }
-
-        listEl.innerHTML = groups.map(g => {
-          const isCollapsed = collapsedCFMonths.has(g.monthId);
-          const netBadgeCls = g.mNet > 0
-            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-            : g.mNet < 0
-              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-500';
+        listEl.innerHTML = allItems.map(cf => {
+          const isDep = cf.type === 'deposit';
           return `
-            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-              <button type="button" data-cf-toggle="${g.monthId}" class="w-full px-4 py-3 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-850/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer text-left">
-                <div class="flex items-center gap-2 min-w-0">
-                  <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                  <span class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${g.monthLabel}</span>
-                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 tabular-nums">${g.items.length}</span>
+            <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDep ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
+                    ${isDep ? 'Deposit' : 'Withdrawal'}
+                  </span>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">${fmtFullDate(cf.date)}</span>
                 </div>
-                <div class="flex items-center gap-2 shrink-0 tabular-nums">
-                  <span class="hidden sm:inline text-[10px] text-slate-400">+${fmtMoney(g.mDep)} / −${fmtMoney(g.mWd)}</span>
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-lg ${netBadgeCls}">${fmtMoney(g.mNet, true)}</span>
-                </div>
-              </button>
-              <div class="accordion-wrap ${isCollapsed ? 'is-collapsed' : ''}">
-                <div class="accordion-inner divide-y divide-slate-100 dark:divide-slate-800/70">
-                  ${g.items.map(cf => {
-                    const isDep = cf.type === 'deposit';
-                    return `
-                      <div class="p-3.5 sm:px-4 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                        <div class="min-w-0">
-                          <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDep ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
-                              ${isDep ? 'Deposit' : 'Withdrawal'}
-                            </span>
-                            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">${fmtFullDate(cf.date)}</span>
-                          </div>
-                          ${cf.note ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 truncate">${escapeHtml(cf.note)}</p>` : ''}
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                          <span class="text-sm font-bold tabular-nums ${isDep ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isDep ? '+' : '−'}${fmtMoney(cf.amount)}</span>
-                          <button type="button" data-cf-edit="${cf.id}" data-cf-month="${g.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer" title="Edit">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                          </button>
-                          <button type="button" data-cf-del="${cf.id}" data-cf-month="${g.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-rose-500 cursor-pointer" title="Delete">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                          </button>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 truncate">${escapeHtml(cf.note) || cf.monthLabel}</p>
               </div>
-            </section>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold tabular-nums ${isDep ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isDep ? '+' : '−'}${fmtMoney(cf.amount)}</span>
+                <button data-cf-edit="${cf.id}" data-cf-month="${cf.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer" title="Edit">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button data-cf-del="${cf.id}" data-cf-month="${cf.monthId}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-rose-500 cursor-pointer" title="Delete">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
           `;
         }).join('');
 
-        listEl.querySelectorAll('[data-cf-toggle]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const id = btn.dataset.cfToggle;
-            if (collapsedCFMonths.has(id)) collapsedCFMonths.delete(id);
-            else collapsedCFMonths.add(id);
-            renderAllCashFlowsView();
-          });
-        });
         listEl.querySelectorAll('[data-cf-edit]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeMonthId = btn.dataset.cfMonth;
@@ -2242,21 +1646,12 @@
         listEl.querySelectorAll('[data-cf-del]').forEach(btn => {
           btn.addEventListener('click', () => {
             const m = state.months.find(x => x.id === btn.dataset.cfMonth);
-            if (!m) return;
-            const list = m.cashFlows || [];
-            const idx = list.findIndex(x => x.id === btn.dataset.cfDel);
-            if (idx < 0) return;
-            const removed = list[idx];
-            m.cashFlows = list.filter(x => x.id !== btn.dataset.cfDel);
-            saveState();
-            renderAll();
-            haptic(12);
-            showToast('Cash flow entry deleted', () => {
-              m.cashFlows.splice(idx, 0, removed);
+            if (m) {
+              m.cashFlows = (m.cashFlows || []).filter(x => x.id !== btn.dataset.cfDel);
               saveState();
               renderAll();
-              showToast('Cash flow entry restored');
-            });
+              showToast('Cash flow entry deleted');
+            }
           });
         });
       }
@@ -2266,23 +1661,19 @@
         const capBadge = s.isManualCap
           ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">Manual</span>`
           : `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Auto</span>`;
+        const chargesTotal = state.settings.taxesIncludeBrokerage ? s.sumTaxes : (s.sumBrokerage + s.sumTaxes);
 
         const cards = [
           {
             label: 'Starting Capital',
             badge: capBadge,
-            action: `<button type="button" id="btn-edit-start-cap" class="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Edit</button>`,
+            action: `<button id="btn-edit-start-cap" class="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Edit</button>`,
             value: fmtMoney(s.initialCap),
             sub: s.isManualCap ? 'Manual opening balance' : 'Auto-rollover balance',
             cls: 'text-slate-900 dark:text-white'
           },
           { label: 'Gross P&L', value: fmtMoney(s.sumGross, true), sub: 'Before charges', cls: pnlClass(s.sumGross) },
-          {
-            label: 'Brok. & Taxes',
-            value: fmtMoney(state.settings.taxesIncludeBrokerage ? s.sumTaxes : (s.sumBrokerage + s.sumTaxes)),
-            sub: `${s.sumTrades} trades total`,
-            cls: 'text-slate-700 dark:text-slate-200'
-          },
+          { label: 'Brok. & Taxes', value: fmtMoney(chargesTotal), sub: `${s.sumTrades} trades total`, cls: 'text-slate-700 dark:text-slate-200' },
           { label: 'Net Trading P&L', value: fmtMoney(s.sumNet, true), sub: state.settings.taxesIncludeBrokerage ? 'Gross − Taxes' : 'Gross − Brok. − Taxes', cls: pnlClass(s.sumNet) },
           { label: 'Net Cash Flow', value: fmtMoney(s.netCashFlow, true), sub: `+${fmtMoney(s.totalDeposits)} / −${fmtMoney(s.totalWithdrawals)}`, cls: s.netCashFlow > 0 ? 'text-emerald-600 dark:text-emerald-400' : s.netCashFlow < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400' },
           { label: 'Closing Balance', value: fmtMoney(s.afterPnL), sub: 'Incl. deposits & withdrawals', cls: pnlClass(s.afterPnL - s.initialCap) },
@@ -2294,8 +1685,8 @@
           },
           { label: 'Max Drawdown %', value: `${s.drawdownPct.toFixed(2)}%`, sub: 'Trading P&L only', cls: s.drawdownPct > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }
         ];
-        document.getElementById('kpi-grid').innerHTML = cards.map((c, i) => `
-          <div class="stagger-item bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between" style="--i:${i}">
+        document.getElementById('kpi-grid').innerHTML = cards.map(c => `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">${c.label}</span>
               ${c.badge || ''}
@@ -2310,17 +1701,6 @@
 
         const editBtn = document.getElementById('btn-edit-start-cap');
         if (editBtn) editBtn.addEventListener('click', openCapitalModal);
-      }
-
-      function updateStickyMonthBar(month, stats) {
-        const mEl = document.getElementById('sticky-bar-month');
-        const nEl = document.getElementById('sticky-bar-net');
-        const wEl = document.getElementById('sticky-bar-wr');
-        if (!mEl || !nEl || !wEl || !month || !stats) return;
-        mEl.textContent = month.label;
-        nEl.textContent = fmtMoney(stats.sumNet, true);
-        nEl.className = stats.sumNet > 0 ? 'text-emerald-400' : stats.sumNet < 0 ? 'text-rose-400' : 'text-slate-200';
-        wEl.textContent = `${stats.winRate.toFixed(0)}% WR`;
       }
 
       function renderMonthlyDDGuardrail(s) {
@@ -2401,11 +1781,21 @@
         `).join('');
       }
 
+      function fmtCompactMoney(val) {
+        const cur = state.settings.currency || '₹';
+        const n = Number(val) || 0;
+        const sign = n > 0 ? '+' : n < 0 ? '-' : '';
+        const abs = Math.abs(n);
+        if (abs >= 1000) return `${sign}${cur}${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+        return `${sign}${cur}${Math.round(abs)}`;
+      }
+
       function renderCalendarHeatmap(month) {
         const grid = document.getElementById('calendar-heatmap-grid');
         if (!grid) return;
         const firstDayOfWeek = new Date(month.year, month.monthIndex, 1).getDay();
-        const todayIso = getTodayIso();
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const cells = [];
 
         for (let i = 0; i < firstDayOfWeek; i++) {
@@ -2419,12 +1809,16 @@
           let tileCls = 'bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-slate-200/70 dark:border-slate-700/50';
           let pnlLabel = '';
           let breachDot = '';
-          let titleText = `${fmtFullDate(d.date)}${isToday ? ' (Today)' : ''}`;
+          let titleText = `${fmtFullDate(d.date)}`;
 
           if (c.isTradingDay) {
-            if (c.net > 0) tileCls = 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/35';
-            else if (c.net < 0) tileCls = 'bg-rose-500/15 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/35';
-            else tileCls = 'bg-slate-200/80 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600';
+            if (c.net > 0) {
+              tileCls = 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/35';
+            } else if (c.net < 0) {
+              tileCls = 'bg-rose-500/15 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/35';
+            } else {
+              tileCls = 'bg-slate-200/80 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600';
+            }
             pnlLabel = `<span class="text-[9px] sm:text-[10px] font-bold tabular-nums leading-none truncate max-w-full">${fmtCompactMoney(c.net)}</span>`;
             titleText += ` • ${fmtMoney(c.net, true)}`;
           }
@@ -2437,13 +1831,13 @@
             if (c.tradesBreached) reasons.push('Max trades/day');
             titleText += ` • Limit hit: ${reasons.join(', ')}`;
           } else if (isToday) {
-            tileCls += ' ring-2 ring-indigo-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-900';
+            tileCls += ' ring-2 ring-indigo-500/80';
           }
 
           cells.push(`
-            <button type="button" data-cal-idx="${idx}" title="${escapeHtml(titleText)}" style="--i:${Math.min(idx, 20)}" class="stagger-item relative h-12 sm:h-14 rounded-xl border ${tileCls} flex flex-col items-center justify-center gap-0.5 px-0.5 active:scale-95 transition cursor-pointer hover:brightness-95 dark:hover:brightness-110">
+            <button type="button" data-cal-idx="${idx}" title="${escapeHtml(titleText)}" class="relative h-12 sm:h-14 rounded-xl border ${tileCls} flex flex-col items-center justify-center gap-0.5 px-0.5 active:scale-95 transition cursor-pointer hover:brightness-95 dark:hover:brightness-110">
               ${breachDot}
-              <span class="text-[10px] sm:text-[11px] font-semibold leading-none ${isToday ? 'text-indigo-600 dark:text-indigo-300 font-bold' : ''}">${dayNum}</span>
+              <span class="text-[10px] sm:text-[11px] font-semibold leading-none">${dayNum}</span>
               ${pnlLabel}
             </button>
           `);
@@ -2465,7 +1859,7 @@
           const net = st ? st.sumNet : 0;
           const dotColor = net > 0 ? 'bg-emerald-500' : net < 0 ? 'bg-rose-500' : 'bg-slate-400';
           return `
-            <button type="button" data-tab-month="${m.id}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer shrink-0 ${
+            <button data-tab-month="${m.id}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer shrink-0 ${
               active
                 ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white shadow-sm'
                 : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500/50'
@@ -2500,17 +1894,12 @@
         const tfoot = document.getElementById('trade-table-foot');
         const mobileList = document.getElementById('trade-cards-mobile');
         const mobileTotal = document.getElementById('trade-mobile-total');
-        const todayIso = getTodayIso();
-        const isDark = state.settings.theme === 'dark';
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         let visibleCount = 0;
 
-        let maxAbsNet = 0;
-        month.days.forEach(d => {
-          const c = computeDay(d);
-          if (c.isTradingDay && Math.abs(c.net) > maxAbsNet) maxAbsNet = Math.abs(c.net);
-        });
-
         let totGross = 0, totTrades = 0, totBrok = 0, totTaxes = 0, totNet = 0;
+        let totAfterDisc = 0, totAfterDiscCount = 0;
         const mobileCards = [];
 
         const rowsHtml = month.days.map((d, idx) => {
@@ -2521,6 +1910,10 @@
           totBrok += c.brokerage;
           totTaxes += c.taxes;
           totNet += c.net;
+          if (hasVal(d.afterRuleBreak)) {
+            totAfterDisc += toNum(d.afterRuleBreak);
+            totAfterDiscCount++;
+          }
 
           if (!showWeekends && d.isWeekend) return '';
           if (currentFilter === 'trading' && !c.isTradingDay) return '';
@@ -2532,16 +1925,10 @@
           visibleCount++;
           const netCls = c.net > 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : c.net < 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-400';
           const grossCls = c.gross > 0 ? 'text-emerald-600 dark:text-emerald-400' : c.gross < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400';
-          const heatStyle = c.isTradingDay ? getHeatTintStyle(c.net, maxAbsNet, isDark) : '';
-          const rowBg = isToday
-            ? 'bg-indigo-50/70 dark:bg-indigo-950/30'
-            : (d.isWeekend ? 'bg-slate-50/70 dark:bg-slate-850/40' : 'bg-white dark:bg-slate-900');
-          const breachBorder = c.isLimitBreached
-            ? 'border-l-4 border-l-amber-500'
-            : (isToday ? 'border-l-4 border-l-indigo-500' : '');
-          const todayBadge = isToday
-            ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 uppercase tracking-wide">Today</span>`
-            : '';
+          const rowBg = d.isWeekend ? 'bg-slate-50/70 dark:bg-slate-850/40' : 'bg-white dark:bg-slate-900';
+          const breachBorder = c.isLimitBreached ? 'border-l-4 border-l-amber-500' : (isToday ? 'border-l-4 border-l-indigo-500' : '');
+          const todayBadge = isToday ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">TODAY</span>` : '';
+
           const ruleBadge = d.rulesFollowed === 'Yes'
             ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold">Rules: Yes</span>`
             : d.rulesFollowed === 'No'
@@ -2559,12 +1946,15 @@
           const reasonPill = d.ruleBreakReason
             ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold ${getRuleBreakPillClass(d.ruleBreakReason)}">${escapeHtml(d.ruleBreakReason)}</span>`
             : '';
+          const afterDiscPill = hasVal(d.afterRuleBreak)
+            ? `<span class="px-1.5 py-0.5 rounded font-semibold ${toNum(d.afterRuleBreak) >= 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">P&amp;L after RULE break: ${fmtMoney(d.afterRuleBreak, true)}</span>`
+            : '';
           const noteLine = (reasonPill || d.remark)
             ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">${reasonPill}${d.remark ? `<span class="truncate">${escapeHtml(d.remark)}</span>` : ''}</div>`
             : '';
 
           mobileCards.push(`
-            <div class="px-4 py-3 ${rowBg} ${breachBorder} active:bg-slate-100 dark:active:bg-slate-800/70 transition-colors flex flex-col gap-1" style="${heatStyle}" data-mob-edit-idx="${idx}">
+            <div class="px-4 py-3 ${rowBg} ${breachBorder} active:bg-slate-100 dark:active:bg-slate-800/70 transition-colors flex flex-col gap-1" data-mob-edit-idx="${idx}">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-bold tabular-nums">${fmtShortDate(d.date)}</span>
@@ -2576,16 +1966,17 @@
                   <button type="button" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 cursor-pointer">Edit</button>
                 </div>
               </div>
-              ${(c.isTradingDay || c.taxes > 0 || ruleBadge || discBadge || limitBadges) ? `
+              ${(c.isTradingDay || c.taxes > 0 || ruleBadge || discBadge || limitBadges || afterDiscPill) ? `
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                 <span>Gross: <strong class="${grossCls}">${fmtMoney(c.gross, true)}</strong></span>
                 <span>•</span>
                 <span>${c.tradeCount} trade${c.tradeCount === 1 ? '' : 's'}</span>
                 <span>•</span>
-                <span>Charges: ${fmtMoney(state.settings.taxesIncludeBrokerage ? c.taxes : (c.brokerage + c.taxes))}${c.hasBrokOverride ? '*' : ''}</span>
+                <span>Charges: ${fmtMoney(state.settings.taxesIncludeBrokerage ? c.taxes : (c.brokerage + c.taxes))}</span>
                 ${limitBadges}
                 ${ruleBadge}
                 ${discBadge}
+                ${afterDiscPill}
               </div>` : ''}
               ${noteLine}
             </div>
@@ -2594,11 +1985,11 @@
           const warnTitle = [c.lossBreached ? 'Max daily loss exceeded' : '', c.tradesBreached ? 'Max trades/day exceeded' : ''].filter(Boolean).join(' • ');
 
           return `
-            <tr class="${rowBg} hover:bg-slate-100/70 dark:hover:bg-slate-800/50 transition-colors" style="${heatStyle}" data-idx="${idx}">
-              <td class="sticky-col sticky-shadow ${rowBg} ${breachBorder} px-3 py-1.5 font-medium whitespace-nowrap tabular-nums" style="${heatStyle}">
+            <tr class="${rowBg} hover:bg-slate-100/70 dark:hover:bg-slate-800/50 transition-colors" data-idx="${idx}">
+              <td class="sticky-col sticky-shadow ${rowBg} ${breachBorder} px-3 py-1.5 font-medium whitespace-nowrap tabular-nums">
                 <span>${fmtShortDate(d.date)}</span>
                 <span class="ml-1.5 text-[10px] font-normal px-1.5 py-0.5 rounded ${d.isWeekend ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-500' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-400'}">${d.dayName}</span>
-                ${todayBadge ? `<span class="ml-1">${todayBadge}</span>` : ''}
+                ${todayBadge}
                 ${c.isLimitBreached ? `<span class="ml-1 text-amber-500 text-[11px]" title="${escapeHtml(warnTitle)}">&#9888;</span>` : ''}
               </td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="t1" value="${d.t1}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
@@ -2607,11 +1998,11 @@
               <td class="px-1 py-1"><input type="number" step="any" data-field="t4" value="${d.t4}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
               <td class="px-2 py-1.5 text-right tabular-nums ${grossCls}">${c.isTradingDay ? fmtMoney(c.gross) : '—'}</td>
               <td class="px-1 py-1"><input type="number" min="0" step="1" data-field="tradesOverride" value="${d.tradesOverride}" placeholder="${c.tradeCount || '0'}" class="cell-input text-center tabular-nums" /></td>
-              <td class="px-1 py-1"><input type="number" min="0" step="any" data-field="brokerageOverride" value="${d.brokerageOverride ?? ''}" placeholder="${c.autoBrokerage > 0 ? c.autoBrokerage.toFixed(0) : '0'}" class="cell-input text-right tabular-nums ${c.hasBrokOverride ? 'text-indigo-600 dark:text-indigo-400 font-semibold' : 'text-slate-500 dark:text-slate-400'}" title="${c.hasBrokOverride ? 'Custom brokerage override' : 'Auto calculated'}" /></td>
+              <td class="px-2 py-1.5 text-right tabular-nums text-slate-500 dark:text-slate-400">${c.brokerage > 0 ? fmtMoney(c.brokerage) : '—'}</td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="taxes" value="${d.taxes}" placeholder="0" class="cell-input text-right tabular-nums" /></td>
               <td class="px-2 py-1.5 text-right tabular-nums ${netCls}">${c.isTradingDay || c.taxes > 0 ? fmtMoney(c.net, true) : '—'}</td>
               <td class="px-1 py-1"><input type="number" step="any" data-field="afterRuleBreak" value="${d.afterRuleBreak}" placeholder="—" class="cell-input text-right tabular-nums" /></td>
-              <td class="px-1 py-1"><input type="text" list="rule-break-presets" data-field="ruleBreakReason" value="${escapeHtml(d.ruleBreakReason)}" placeholder="Reason..." class="cell-input ${d.ruleBreakReason ? 'border ' + getRuleBreakPillClass(d.ruleBreakReason) + ' font-semibold text-[11px]' : ''}" /></td>
+              <td class="px-1 py-1"><input type="text" list="rule-break-presets" data-field="ruleBreakReason" value="${escapeHtml(d.ruleBreakReason)}" placeholder="Reason..." class="cell-input" /></td>
               <td class="px-1 py-1 text-center">
                 <select data-field="rulesFollowed" class="cell-input text-center text-[11px] font-medium ${d.rulesFollowed === 'Yes' ? 'text-emerald-600 dark:text-emerald-400' : d.rulesFollowed === 'No' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}">
                   <option value="" ${d.rulesFollowed === '' ? 'selected' : ''}>—</option>
@@ -2628,7 +2019,7 @@
               </td>
               <td class="px-1 py-1"><input type="text" data-field="remark" value="${escapeHtml(d.remark)}" placeholder="Note..." class="cell-input" /></td>
               <td class="px-2 py-1 text-center">
-                <button type="button" data-edit-idx="${idx}" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer" title="Edit in modal">
+                <button data-edit-idx="${idx}" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer" title="Edit in modal">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 </button>
               </td>
@@ -2652,9 +2043,10 @@
               <span class="font-bold text-slate-700 dark:text-slate-200">MONTH TOTAL (${totTrades} trades)</span>
               <span class="font-bold ${totNet >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtMoney(totNet, true)}</span>
             </div>
-            <div class="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
               <span>Gross: ${fmtMoney(totGross, true)}</span>
               <span>Charges: ${fmtMoney(totChargesDisplay)}</span>
+              ${totAfterDiscCount > 0 ? `<span class="font-semibold ${totAfterDisc >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">P&amp;L after RULE break: ${fmtMoney(totAfterDisc, true)}</span>` : ''}
             </div>
           `;
         }
@@ -2668,7 +2060,8 @@
             <td class="px-2 py-2.5 text-right">${fmtMoney(totBrok)}</td>
             <td class="px-2 py-2.5 text-right">${fmtMoney(totTaxes)}</td>
             <td class="px-2 py-2.5 text-right ${totNet >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtMoney(totNet, true)}</td>
-            <td colspan="6" class="px-3 py-2.5 text-right text-[11px] font-normal text-slate-400">Full month sum</td>
+            <td class="px-2 py-2.5 text-right ${totAfterDiscCount > 0 ? (totAfterDisc >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400') : 'text-slate-400'}">${totAfterDiscCount > 0 ? fmtMoney(totAfterDisc, true) : '—'}</td>
+            <td colspan="5" class="px-3 py-2.5 text-right text-[11px] font-normal text-slate-400">Full month sum</td>
           </tr>
         `;
 
@@ -2706,15 +2099,34 @@
           data: {
             labels: s.equityLabels,
             datasets: [
-              { label: 'Trading Equity (Excl. Cash Flow)', data: s.equitySeries, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)', borderWidth: 2, fill: false, tension: 0.25, pointRadius: 3 },
-              { label: 'Account Balance (Incl. Cash Flow)', data: s.balanceSeries, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', borderWidth: 2, borderDash: [5, 4], fill: true, tension: 0.25, pointRadius: 3 }
+              {
+                label: 'Trading Equity (Excl. Cash Flow)',
+                data: s.equitySeries,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16,185,129,0.08)',
+                borderWidth: 2,
+                fill: false,
+                tension: 0.25,
+                pointRadius: 3
+              },
+              {
+                label: 'Account Balance (Incl. Cash Flow)',
+                data: s.balanceSeries,
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99,102,241,0.1)',
+                borderWidth: 2,
+                borderDash: [5, 4],
+                fill: true,
+                tension: 0.25,
+                pointRadius: 3
+              }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             plugins: {
               legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } },
-              tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
+              tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y)}` } }
             },
             scales: {
               x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
@@ -2724,8 +2136,6 @@
         });
 
         if (chartDaily) chartDaily.destroy();
-        const emptyDaily = document.getElementById('empty-chart-daily');
-        if (emptyDaily) emptyDaily.classList.toggle('hidden', s.dailyLabels.length > 0);
         chartDaily = new Chart(document.getElementById('chart-daily-pnl'), {
           type: 'bar',
           data: {
@@ -2741,7 +2151,7 @@
             responsive: true, maintainAspectRatio: false,
             plugins: {
               legend: { display: false },
-              tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y, true)}` } }
+              tooltip: { callbacks: { label: (ctx) => fmtMoney(ctx.parsed.y, true) } }
             },
             scales: {
               x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
@@ -2752,8 +2162,6 @@
 
         if (chartRules) chartRules.destroy();
         const totalR = s.rulesYes + s.rulesNo;
-        const emptyRules = document.getElementById('empty-chart-rules');
-        if (emptyRules) emptyRules.classList.toggle('hidden', totalR > 0);
         chartRules = new Chart(document.getElementById('chart-rules'), {
           type: 'doughnut',
           data: {
@@ -2772,8 +2180,8 @@
               tooltip: {
                 callbacks: {
                   label: (ctx) => totalR > 0
-                    ? ` ${ctx.label}: ${ctx.parsed} day(s) (${((ctx.parsed / totalR) * 100).toFixed(0)}%)`
-                    : ' No entries yet'
+                    ? `${ctx.label}: ${ctx.parsed} day(s) (${((ctx.parsed / totalR) * 100).toFixed(0)}%)`
+                    : 'No entries yet'
                 }
               }
             }
@@ -2787,9 +2195,6 @@
 
         if (chartDow) chartDow.destroy();
         const dowVals = (s.dowPnL || [0, 0, 0, 0, 0]).map(v => Number(v.toFixed(2)));
-        const hasDowData = dowVals.some(v => v !== 0);
-        const emptyDow = document.getElementById('empty-chart-dow');
-        if (emptyDow) emptyDow.classList.toggle('hidden', hasDowData);
         chartDow = new Chart(document.getElementById('chart-dow'), {
           type: 'bar',
           data: {
@@ -2805,7 +2210,7 @@
             responsive: true, maintainAspectRatio: false,
             plugins: {
               legend: { display: false },
-              tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${fmtMoney(ctx.parsed.y, true)}` } }
+              tooltip: { callbacks: { label: (ctx) => fmtMoney(ctx.parsed.y, true) } }
             },
             scales: {
               x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
@@ -2816,8 +2221,6 @@
 
         if (chartRuleBreaks) chartRuleBreaks.destroy();
         const rbEntries = Object.entries(s.ruleBreakCosts || {}).sort((a, b) => a[1] - b[1]);
-        const emptyRb = document.getElementById('empty-chart-rule-breaks');
-        if (emptyRb) emptyRb.classList.toggle('hidden', rbEntries.length > 0);
         const rbLabels = rbEntries.length ? rbEntries.map(e => e[0]) : ['No discipline breaks logged'];
         const rbValues = rbEntries.length ? rbEntries.map(e => Number(e[1].toFixed(2))) : [0];
         chartRuleBreaks = new Chart(document.getElementById('chart-rule-breaks'), {
@@ -2836,7 +2239,7 @@
             responsive: true, maintainAspectRatio: false,
             plugins: {
               legend: { display: false },
-              tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${fmtMoney(ctx.parsed.x, true)}` } }
+              tooltip: { callbacks: { label: (ctx) => fmtMoney(ctx.parsed.x, true) } }
             },
             scales: {
               x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } },
@@ -2845,25 +2248,31 @@
           }
         });
 
-        // Update "What-If" Discipline Savings summary below the Discipline Break Cost Breakdown chart
         const savingsEl = document.getElementById('rule-break-savings-summary');
         if (savingsEl) {
+          const afterDiscLine = s.afterDiscBreakCount > 0
+            ? `<div class="mt-2 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 px-3 py-2 text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
+                 <span>Total P&amp;L after RULE break <span class="text-slate-400">(${s.afterDiscBreakCount} day${s.afterDiscBreakCount === 1 ? '' : 's'})</span></span>
+                 <strong class="tabular-nums ${s.sumAfterDiscBreak >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${fmtMoney(s.sumAfterDiscBreak, true)}</strong>
+               </div>`
+            : '';
           if (s.potentialSavings > 0) {
             const hypoCls = s.hypotheticalNetPnL >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
             const dayNotes = [];
-            if (s.ruleBreakLossDays > 0) dayNotes.push(`${s.ruleBreakLossDays} rule break day${s.ruleBreakLossDays === 1 ? '' : 's'}`);
             if (s.limitExcessDays > 0) dayNotes.push(`${s.limitExcessDays} daily-limit overrun${s.limitExcessDays === 1 ? '' : 's'}`);
             savingsEl.innerHTML = `
               <div class="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 px-3 py-2.5 text-slate-700 dark:text-slate-200 leading-relaxed">
-                If you had not broken rules and stayed within your daily loss limit${dayNotes.length ? ` (${dayNotes.join(', ')})` : ''}, you would have saved <strong class="tabular-nums text-amber-700 dark:text-amber-300">${fmtMoney(s.potentialSavings)}</strong>, and your monthly P&amp;L would be <strong class="tabular-nums ${hypoCls}">${fmtMoney(s.hypotheticalNetPnL, true)}</strong>
+                If you had stayed within your daily loss limit${dayNotes.length ? ` (${dayNotes.join(', ')})` : ''}, you would have saved <strong class="tabular-nums text-amber-700 dark:text-amber-300">${fmtMoney(s.potentialSavings)}</strong>, and your monthly P&amp;L would be <strong class="tabular-nums ${hypoCls}">${fmtMoney(s.hypotheticalNetPnL, true)}</strong>
                 <span class="text-slate-500 dark:text-slate-400 tabular-nums">(vs. ${fmtMoney(s.sumNet, true)} actual)</span>.
               </div>
+              ${afterDiscLine}
             `;
           } else {
             savingsEl.innerHTML = `
               <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/40 px-3 py-2 text-emerald-700 dark:text-emerald-300 font-medium">
-                No rule-break losses or daily limit overruns this month &mdash; keep it up!
+                No daily loss limit overruns this month &mdash; keep it up!
               </div>
+              ${afterDiscLine}
             `;
           }
         }
@@ -2872,14 +2281,13 @@
       // Modal Helpers
       function openModal(id) {
         const el = document.getElementById(id);
-        el.classList.remove('hidden', 'modal-open');
-        void el.offsetWidth;
-        el.classList.add('flex', 'modal-open');
+        el.classList.remove('hidden');
+        el.classList.add('flex');
       }
       function closeModal(id) {
         const el = document.getElementById(id);
         el.classList.add('hidden');
-        el.classList.remove('flex', 'modal-open');
+        el.classList.remove('flex');
         resetConfirmButtons();
       }
 
@@ -2920,76 +2328,6 @@
         }
       });
 
-      function getModalCharges() {
-        const tradesVal = document.getElementById('md-trades').value;
-        const brokVal = document.getElementById('md-brokerage').value;
-        const taxVal = document.getElementById('md-taxes').value;
-        const tradeCount = hasVal(tradesVal) ? Math.max(0, Math.round(toNum(tradesVal))) : 1;
-        const brokerage = hasVal(brokVal) ? Math.max(0, toNum(brokVal)) : (tradeCount * toNum(state.settings.brokeragePerTrade));
-        const taxes = toNum(taxVal);
-        return state.settings.taxesIncludeBrokerage ? taxes : (brokerage + taxes);
-      }
-
-      function syncTotalModeFields(source) {
-        const grossEl = document.getElementById('md-day-total');
-        const netEl = document.getElementById('md-day-total-net');
-        if (!grossEl || !netEl) return;
-        const charges = getModalCharges();
-        if (source === 'gross') {
-          dayTotalAnchor = 'gross';
-          if (hasVal(grossEl.value)) {
-            netEl.value = Number((toNum(grossEl.value) - charges).toFixed(2));
-          } else {
-            netEl.value = '';
-          }
-        } else if (source === 'net') {
-          dayTotalAnchor = 'net';
-          if (hasVal(netEl.value)) {
-            grossEl.value = Number((toNum(netEl.value) + charges).toFixed(2));
-          } else {
-            grossEl.value = '';
-          }
-        } else {
-          syncTotalModeFields(dayTotalAnchor);
-        }
-      }
-
-      function setDayModalMode(mode) {
-        dayModalMode = mode === 'total' ? 'total' : 'trades';
-        const tradesGrid = document.getElementById('md-trades-grid');
-        const totalPanel = document.getElementById('md-total-panel');
-        const btnTrades = document.getElementById('btn-mode-trades');
-        const btnTotal = document.getElementById('btn-mode-total');
-        const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm';
-        const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300';
-
-        if (dayModalMode === 'total') {
-          const sum = toNum(document.getElementById('md-t1').value) + toNum(document.getElementById('md-t2').value) + toNum(document.getElementById('md-t3').value) + toNum(document.getElementById('md-t4').value);
-          const hasAny = ['md-t1','md-t2','md-t3','md-t4'].some(id => hasVal(document.getElementById(id).value));
-          if (!hasVal(document.getElementById('md-day-total').value) && hasAny) {
-            document.getElementById('md-day-total').value = sum;
-          }
-          syncTotalModeFields('gross');
-          tradesGrid.classList.add('hidden');
-          totalPanel.classList.remove('hidden');
-          btnTotal.className = activeCls;
-          btnTrades.className = idleCls;
-        } else {
-          const totalVal = document.getElementById('md-day-total').value;
-          if (hasVal(totalVal) && !['md-t2','md-t3','md-t4'].some(id => hasVal(document.getElementById(id).value))) {
-            document.getElementById('md-t1').value = totalVal;
-          }
-          tradesGrid.classList.remove('hidden');
-          totalPanel.classList.add('hidden');
-          btnTrades.className = activeCls;
-          btnTotal.className = idleCls;
-        }
-        updateLiveDayPreview();
-      }
-
-      document.getElementById('btn-mode-trades').addEventListener('click', () => setDayModalMode('trades'));
-      document.getElementById('btn-mode-total').addEventListener('click', () => setDayModalMode('total'));
-
       function populateDayModal(dayIdx) {
         const m = getActiveMonth();
         const d = m.days[dayIdx];
@@ -3001,21 +2339,13 @@
         document.getElementById('md-t3').value = d.t3;
         document.getElementById('md-t4').value = d.t4;
         document.getElementById('md-trades').value = d.tradesOverride;
-        document.getElementById('md-brokerage').value = d.brokerageOverride ?? '';
         document.getElementById('md-taxes').value = d.taxes;
-        const taxHint = document.getElementById('md-taxes-hint');
-        if (taxHint) taxHint.textContent = state.settings.taxesIncludeBrokerage ? '(incl. brok.)' : '(excl. brok.)';
         document.getElementById('md-after-rule').value = d.afterRuleBreak;
         document.getElementById('md-rules').value = d.rulesFollowed;
         document.getElementById('md-discipline').value = d.disciplineFollowed;
         syncReasonModalUI(d.ruleBreakReason);
         document.getElementById('md-remark').value = d.remark;
-
-        const isSingleDayTotal = hasVal(d.t1) && !hasVal(d.t2) && !hasVal(d.t3) && !hasVal(d.t4) && hasVal(d.tradesOverride) && toNum(d.tradesOverride) > 1;
-        document.getElementById('md-day-total').value = isSingleDayTotal ? d.t1 : '';
-        document.getElementById('md-day-total-net').value = '';
-        dayTotalAnchor = 'gross';
-        setDayModalMode(isSingleDayTotal ? 'total' : 'trades');
+        updateLiveDayPreview();
       }
 
       function openDayModal(dayIdx = 0) {
@@ -3024,47 +2354,18 @@
         sel.innerHTML = m.days.map((d, i) => `<option value="${i}">${fmtFullDate(d.date)} (${d.dayName})</option>`).join('');
         populateDayModal(dayIdx);
         openModal('modal-day');
-        setTimeout(() => {
-          const targetId = dayModalMode === 'total' ? 'md-day-total' : 'md-t1';
-          document.getElementById(targetId)?.focus();
-        }, 120);
       }
 
-      document.querySelectorAll('[data-sign-toggle]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = document.getElementById(btn.dataset.signToggle);
-          if (!inp) return;
-          const v = (inp.value || '').trim();
-          if (v === '') inp.value = '-';
-          else if (v === '-') inp.value = '';
-          else {
-            const num = parseFloat(v);
-            inp.value = Number.isFinite(num) ? String(-num) : (v.startsWith('-') ? v.slice(1) : '-' + v);
-          }
-          haptic(12);
-          inp.focus();
-          inp.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-      });
-
       function updateLiveDayPreview() {
-        const temp = dayModalMode === 'total'
-          ? {
-              t1: document.getElementById('md-day-total').value,
-              t2: '', t3: '', t4: '',
-              tradesOverride: document.getElementById('md-trades').value,
-              brokerageOverride: document.getElementById('md-brokerage').value,
-              taxes: document.getElementById('md-taxes').value
-            }
-          : {
-              t1: document.getElementById('md-t1').value,
-              t2: document.getElementById('md-t2').value,
-              t3: document.getElementById('md-t3').value,
-              t4: document.getElementById('md-t4').value,
-              tradesOverride: document.getElementById('md-trades').value,
-              brokerageOverride: document.getElementById('md-brokerage').value,
-              taxes: document.getElementById('md-taxes').value
-            };
+        const temp = {
+          t1: document.getElementById('md-t1').value,
+          t2: document.getElementById('md-t2').value,
+          t3: document.getElementById('md-t3').value,
+          t4: document.getElementById('md-t4').value,
+          tradesOverride: document.getElementById('md-trades').value,
+          taxes: document.getElementById('md-taxes').value,
+          afterRuleBreak: document.getElementById('md-after-rule').value
+        };
         const c = computeDay(temp);
         document.getElementById('md-live-preview').textContent = `${fmtMoney(c.gross, true)} / ${fmtMoney(c.net, true)}`;
         const warnEl = document.getElementById('md-limit-warning');
@@ -3074,36 +2375,15 @@
           if (c.tradesBreached) warnings.push(`Exceeds Max Trades/Day (${Math.round(toNum(state.settings.maxTradesPerDay))})`);
           warnEl.classList.toggle('hidden', warnings.length === 0);
           warnEl.textContent = warnings.length ? `⚠ ${warnings.join(' • ')}` : '';
-          const hasWarn = warnings.length > 0;
-          if (hasWarn && !lastHapticWarnState) {
-            haptic([20, 40, 20]);
-            pulseElement(warnEl, 'shake-warn');
-          }
-          lastHapticWarnState = hasWarn;
         }
       }
 
       document.getElementById('md-date').addEventListener('change', (e) => {
         populateDayModal(parseInt(e.target.value, 10));
       });
-      document.getElementById('md-day-total').addEventListener('input', () => {
-        syncTotalModeFields('gross');
-        updateLiveDayPreview();
-      });
-      document.getElementById('md-day-total-net').addEventListener('input', () => {
-        syncTotalModeFields('net');
-        updateLiveDayPreview();
-      });
-      ['md-t1', 'md-t2', 'md-t3', 'md-t4'].forEach(id => {
+      ['md-t1', 'md-t2', 'md-t3', 'md-t4', 'md-trades', 'md-taxes', 'md-after-rule'].forEach(id => {
         document.getElementById(id).addEventListener('input', updateLiveDayPreview);
       });
-      ['md-trades', 'md-brokerage', 'md-taxes'].forEach(id => {
-        document.getElementById(id).addEventListener('input', () => {
-          if (dayModalMode === 'total') syncTotalModeFields('charges');
-          updateLiveDayPreview();
-        });
-      });
-
       document.getElementById('md-clear-day').addEventListener('click', (e) => {
         const btn = e.currentTarget;
         if (btn.dataset.confirmed !== 'true') {
@@ -3117,46 +2397,28 @@
         const m = getActiveMonth();
         const idx = parseInt(document.getElementById('md-date').value, 10);
         if (m.days[idx]) {
-          const snapshot = { ...m.days[idx] };
           Object.assign(m.days[idx], {
-            t1: '', t2: '', t3: '', t4: '', tradesOverride: '', brokerageOverride: '', taxes: '',
+            t1: '', t2: '', t3: '', t4: '', tradesOverride: '', taxes: '',
             afterRuleBreak: '', ruleBreakReason: '', rulesFollowed: '', disciplineFollowed: '', remark: ''
           });
           saveState();
           renderAll();
           populateDayModal(idx);
-          haptic(15);
-          showToast('Day cleared', () => {
-            Object.assign(m.days[idx], snapshot);
-            saveState();
-            renderAll();
-            populateDayModal(idx);
-            showToast('Day restored');
-          });
+          showToast('Day cleared');
         }
         resetConfirmButtons();
       });
-
       document.getElementById('form-day').addEventListener('submit', (e) => {
         e.preventDefault();
         const m = getActiveMonth();
         const idx = parseInt(document.getElementById('md-date').value, 10);
         const d = m.days[idx];
         if (!d) return;
-        if (dayModalMode === 'total') {
-          syncTotalModeFields(dayTotalAnchor);
-          d.t1 = document.getElementById('md-day-total').value;
-          d.t2 = '';
-          d.t3 = '';
-          d.t4 = '';
-        } else {
-          d.t1 = document.getElementById('md-t1').value;
-          d.t2 = document.getElementById('md-t2').value;
-          d.t3 = document.getElementById('md-t3').value;
-          d.t4 = document.getElementById('md-t4').value;
-        }
+        d.t1 = document.getElementById('md-t1').value;
+        d.t2 = document.getElementById('md-t2').value;
+        d.t3 = document.getElementById('md-t3').value;
+        d.t4 = document.getElementById('md-t4').value;
         d.tradesOverride = document.getElementById('md-trades').value;
-        d.brokerageOverride = document.getElementById('md-brokerage').value;
         d.taxes = document.getElementById('md-taxes').value;
         d.afterRuleBreak = document.getElementById('md-after-rule').value;
         d.rulesFollowed = document.getElementById('md-rules').value;
@@ -3169,15 +2431,9 @@
         saveState();
         renderAll();
         closeModal('modal-day');
-        haptic(18);
-        const savedCalc = computeDay(d);
-        if (savedCalc.isTradingDay && savedCalc.net > 0) {
-          pulseElement(document.querySelector('#kpi-grid > div:nth-child(4)'), 'pulse-profit');
-        }
         showToast(`Saved ${fmtFullDate(d.date)}`);
       });
 
-      // Starting Capital Modal
       function openCapitalModal() {
         const m = getActiveMonth();
         const computed = computeAllMonths().byId[m.id];
@@ -3210,7 +2466,6 @@
         showToast(`Updated starting capital for ${m.label}`);
       });
 
-      // Cash Flow Modal
       function openCashFlowModal(editId = null) {
         const m = getActiveMonth();
         const cfList = m.cashFlows || [];
@@ -3222,7 +2477,6 @@
         document.getElementById('cf-amount').value = existing ? existing.amount : '';
         document.getElementById('cf-note').value = existing ? (existing.note || '') : '';
         openModal('modal-cashflow');
-        setTimeout(() => document.getElementById('cf-amount')?.focus(), 120);
       }
 
       document.getElementById('btn-cashflow-modal').addEventListener('click', () => openCashFlowModal());
@@ -3248,73 +2502,19 @@
         saveState();
         renderAll();
         closeModal('modal-cashflow');
-        haptic(15);
         showToast(editId ? 'Updated cash flow entry' : (entry.type === 'deposit' ? 'Deposit logged' : 'Withdrawal logged'));
       });
 
-      // Trading Rules Listeners
-      document.getElementById('btn-toggle-rules').addEventListener('click', () => {
-        rulesExpanded = !rulesExpanded;
-        applyRulesToggleUI();
-        if (rulesExpanded) setTimeout(() => document.getElementById('input-new-rule')?.focus(), 120);
-      });
-      document.getElementById('form-add-rule').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('input-new-rule');
-        const text = (input.value || '').trim();
-        if (!text) return;
-        if (!Array.isArray(state.rules)) state.rules = [];
-        state.rules.push({ id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), text });
-        input.value = '';
-        saveState();
-        renderTradingRules();
-        haptic(12);
-        showToast('Rule added');
-      });
-      document.getElementById('btn-restore-rules').addEventListener('click', () => {
-        state.rules = cloneDefaultRules();
-        saveState();
-        renderTradingRules();
-        showToast('Default rules restored');
-      });
-
-      // Profile Name Card in Settings
-      document.getElementById('form-profile-name').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const nm = (document.getElementById('input-profile-name').value || '').trim();
-        state.settings.userName = nm;
-        state.meta.onboardingDone = true;
-        saveState();
-        renderAll();
-        showToast(nm ? `Saved! Hi, ${nm}` : 'Name cleared');
-      });
-
-      // Welcome Modal Listeners
-      document.getElementById('form-welcome').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const nm = (document.getElementById('welcome-name-input').value || '').trim();
-        state.settings.userName = nm;
-        state.meta.onboardingDone = true;
-        saveState();
-        closeModal('modal-welcome');
-        renderAll();
-        showToast(nm ? `Welcome, ${nm}!` : 'Welcome!');
-      });
-      document.getElementById('btn-welcome-skip').addEventListener('click', () => {
-        state.meta.onboardingDone = true;
-        saveState();
-        closeModal('modal-welcome');
-      });
-
-      // Navigation & Tab Listeners
       document.querySelectorAll('[data-nav-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchView(btn.dataset.navTab));
       });
-      document.getElementById('home-fy-select').addEventListener('change', (e) => { selectedFY = e.target.value; renderAll(); });
-      document.getElementById('months-fy-select').addEventListener('change', (e) => { selectedFY = e.target.value; renderAll(); });
-      document.getElementById('cf-fy-select').addEventListener('change', (e) => { selectedFY = e.target.value; renderAll(); });
-      document.querySelectorAll('.cf-filter-pill').forEach(btn => {
-        btn.addEventListener('click', () => { cfTypeFilter = btn.dataset.cfFilter; renderAllCashFlowsView(); });
+      document.getElementById('home-fy-select').addEventListener('change', (e) => {
+        selectedFY = e.target.value;
+        renderAll();
+      });
+      document.getElementById('months-fy-select').addEventListener('change', (e) => {
+        selectedFY = e.target.value;
+        renderAll();
       });
       document.getElementById('btn-header-back').addEventListener('click', () => switchView('months'));
       document.getElementById('home-btn-see-months').addEventListener('click', () => switchView('months'));
@@ -3329,14 +2529,17 @@
       });
       document.getElementById('fab-log-day').addEventListener('click', () => openDayModal(getDefaultDayIndex(getActiveMonth())));
 
-      // Header & Toolbar Listeners
       document.getElementById('btn-jump-trade-log').addEventListener('click', () => {
-        document.getElementById('daily-trade-log-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const el = document.getElementById('daily-trade-log-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       document.getElementById('btn-toggle-charts').addEventListener('click', () => {
         chartsExpanded = !chartsExpanded;
         applyChartsToggleUI();
-        if (chartsExpanded) renderCharts(computeAllMonths().byId[getActiveMonth().id]);
+        if (chartsExpanded) {
+          const stats = computeAllMonths().byId[getActiveMonth().id];
+          renderCharts(stats);
+        }
       });
       document.getElementById('btn-quick-log').addEventListener('click', () => openDayModal(getDefaultDayIndex(getActiveMonth())));
       document.getElementById('btn-theme').addEventListener('click', () => {
@@ -3347,7 +2550,6 @@
 
       document.getElementById('btn-settings').addEventListener('click', () => {
         const m = getActiveMonth();
-        document.getElementById('set-user-name').value = state.settings.userName || '';
         document.getElementById('set-month-name').textContent = m.label;
         document.getElementById('set-base-capital').value = state.settings.baseCapital;
         document.getElementById('set-month-override').value = m.capitalOverride;
@@ -3363,7 +2565,6 @@
       document.getElementById('form-settings').addEventListener('submit', (e) => {
         e.preventDefault();
         const m = getActiveMonth();
-        state.settings.userName = (document.getElementById('set-user-name').value || '').trim();
         state.settings.baseCapital = toNum(document.getElementById('set-base-capital').value);
         m.capitalOverride = document.getElementById('set-month-override').value;
         state.settings.brokeragePerTrade = toNum(document.getElementById('set-brokerage').value);
@@ -3409,152 +2610,6 @@
         renderTable(getActiveMonth());
       });
 
-      const densityBtn = document.getElementById('btn-table-density');
-      if (densityBtn) {
-        densityBtn.addEventListener('click', () => {
-          compactTable = !compactTable;
-          const sec = document.getElementById('daily-trade-log-section');
-          const lbl = document.getElementById('table-density-label');
-          if (sec) sec.classList.toggle('table-compact', compactTable);
-          if (lbl) lbl.textContent = compactTable ? 'Comfortable' : 'Compact';
-          haptic(10);
-        });
-      }
-
-      // Sticky Month Summary Bar visibility on scroll (Mobile)
-      window.addEventListener('scroll', () => {
-        const bar = document.getElementById('mobile-sticky-month-bar');
-        if (!bar) return;
-        const show = activeView === 'month-detail' && window.scrollY > 260;
-        bar.classList.toggle('opacity-100', show);
-        bar.classList.toggle('translate-y-0', show);
-        bar.classList.toggle('opacity-0', !show);
-        bar.classList.toggle('-translate-y-2', !show);
-      }, { passive: true });
-
-      // Swipe Left/Right on Calendar Heatmap or Month Detail Header to switch months
-      function attachMonthSwipe(el) {
-        if (!el) return;
-        let startX = 0, startY = 0;
-        el.addEventListener('touchstart', (e) => {
-          if (e.touches.length !== 1) return;
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
-        }, { passive: true });
-        el.addEventListener('touchend', (e) => {
-          if (activeView !== 'month-detail' || e.changedTouches.length !== 1) return;
-          const dx = e.changedTouches[0].clientX - startX;
-          const dy = e.changedTouches[0].clientY - startY;
-          if (Math.abs(dx) < 65 || Math.abs(dy) > Math.abs(dx) * 0.7) return;
-          const sorted = [...state.months].sort((a, b) => a.id.localeCompare(b.id));
-          const curIdx = sorted.findIndex(m => m.id === state.activeMonthId);
-          if (curIdx < 0) return;
-          const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
-          if (nextIdx >= 0 && nextIdx < sorted.length) {
-            state.activeMonthId = sorted[nextIdx].id;
-            saveState();
-            haptic(14);
-            renderAll();
-            showToast(sorted[nextIdx].label);
-          }
-        }, { passive: true });
-      }
-      attachMonthSwipe(document.getElementById('calendar-heatmap-grid'));
-      attachMonthSwipe(document.getElementById('month-detail-header'));
-
-      // Quick Calculator Logic
-      document.addEventListener('focusin', (e) => {
-        if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'number' && !e.target.disabled) {
-          lastNumericInput = e.target;
-        }
-      });
-
-      function safeEvalCalc(expr) {
-        const cleaned = (expr || '').replace(/[^0-9+\-*/.%() ]/g, '').replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
-        if (!cleaned.trim()) return 0;
-        const result = Function(`"use strict"; return (${cleaned});`)();
-        return Number.isFinite(result) ? Number(result.toFixed(4)) : 0;
-      }
-
-      function updateCalcDisplay() {
-        document.getElementById('calc-expr').textContent = calcExpr || '0';
-        try {
-          const val = calcExpr ? safeEvalCalc(calcExpr) : 0;
-          document.getElementById('calc-result').textContent = Number.isFinite(val) ? String(val) : '0';
-        } catch {
-          document.getElementById('calc-result').textContent = '...';
-        }
-      }
-
-      function openCalculator() {
-        const lbl = document.getElementById('calc-target-label');
-        if (lastNumericInput && document.body.contains(lastNumericInput)) {
-          const fieldLabel = lastNumericInput.closest('div')?.parentElement?.querySelector('label')?.textContent?.trim() || lastNumericInput.id || 'Active Field';
-          lbl.textContent = `Insert into: ${fieldLabel}`;
-          calcExpr = hasVal(lastNumericInput.value) ? String(lastNumericInput.value) : '';
-        } else {
-          lbl.textContent = 'Tap a number field first to insert directly';
-          calcExpr = '';
-        }
-        updateCalcDisplay();
-        openModal('modal-calc');
-      }
-
-      document.getElementById('btn-open-calc').addEventListener('click', openCalculator);
-      document.getElementById('btn-md-calc').addEventListener('click', openCalculator);
-
-      document.querySelectorAll('[data-calc-val]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          calcExpr += btn.dataset.calcVal;
-          haptic(10);
-          updateCalcDisplay();
-        });
-      });
-
-      document.querySelectorAll('[data-calc-action]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const act = btn.dataset.calcAction;
-          haptic(12);
-          if (act === 'clear') {
-            calcExpr = '';
-          } else if (act === 'back') {
-            calcExpr = calcExpr.slice(0, -1);
-          } else if (act === 'negate') {
-            try {
-              const v = safeEvalCalc(calcExpr);
-              calcExpr = String(-v);
-            } catch { /* ignore */ }
-          } else if (act === 'equals') {
-            try {
-              calcExpr = String(safeEvalCalc(calcExpr));
-            } catch { /* ignore */ }
-          }
-          updateCalcDisplay();
-        });
-      });
-
-      document.getElementById('btn-calc-use').addEventListener('click', () => {
-        let finalVal = 0;
-        try {
-          finalVal = safeEvalCalc(calcExpr);
-        } catch {
-          showToast('Invalid calculation');
-          return;
-        }
-        if (lastNumericInput && document.body.contains(lastNumericInput)) {
-          lastNumericInput.value = String(finalVal);
-          lastNumericInput.dispatchEvent(new Event('input', { bubbles: true }));
-          lastNumericInput.dispatchEvent(new Event('change', { bubbles: true }));
-          closeModal('modal-calc');
-          haptic(15);
-          showToast(`Inserted ${finalVal}`);
-        } else {
-          closeModal('modal-calc');
-          showToast(`Result: ${finalVal}`);
-        }
-      });
-
-      // Sample Data button
       document.getElementById('btn-load-sample').addEventListener('click', () => {
         if (hasJournalData()) {
           showToast('Cannot load sample data — journal already has entries');
@@ -3564,17 +2619,18 @@
         const samples = [
           { idx: 3, t1: 450, t2: 320, taxes: 42, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Clean breakout' },
           { idx: 4, t1: -280, t2: 610, taxes: 38, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Held runner' },
-          { idx: 5, t1: -520, t2: -340, t3: -190, taxes: 65, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'Revenge Trading', remark: 'Should stop after 2 losses' },
+          { idx: 5, t1: -520, t2: -340, t3: -190, taxes: 65, afterRuleBreak: -530, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'Revenge Trading', remark: 'Should stop after 2 losses' },
           { idx: 6, t1: 780, taxes: 25, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Single A+ setup' },
           { idx: 7, t1: 240, t2: -110, taxes: 32, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Choppy afternoon' },
           { idx: 10, t1: 920, t2: 410, taxes: 54, rulesFollowed: 'Yes', disciplineFollowed: 'Yes', remark: 'Strong trend day' },
-          { idx: 11, t1: -410, t2: 180, taxes: 39, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'Entered Early', remark: 'FOMO entry' }
+          { idx: 11, t1: -410, t2: 180, taxes: 39, afterRuleBreak: -410, rulesFollowed: 'No', disciplineFollowed: 'No', ruleBreakReason: 'FOMO', remark: 'FOMO entry' }
         ];
         samples.forEach(s => {
           if (m.days[s.idx]) {
             Object.assign(m.days[s.idx], {
               t1: s.t1 ?? '', t2: s.t2 ?? '', t3: s.t3 ?? '', t4: s.t4 ?? '',
-              taxes: s.taxes ?? '', rulesFollowed: s.rulesFollowed ?? '',
+              taxes: s.taxes ?? '', afterRuleBreak: s.afterRuleBreak ?? '',
+              rulesFollowed: s.rulesFollowed ?? '',
               disciplineFollowed: s.disciplineFollowed ?? '',
               ruleBreakReason: s.ruleBreakReason ?? '', remark: s.remark ?? ''
             });
@@ -3590,14 +2646,12 @@
         showToast(`Loaded sample trades & cash flows into ${m.label}`);
       });
 
-      // Backup Reminder Banner Listeners
       document.getElementById('btn-banner-backup').addEventListener('click', downloadJsonBackup);
       document.getElementById('btn-banner-dismiss').addEventListener('click', () => {
         dismissedBackupBanner = true;
         renderBackupBanner();
       });
 
-      // Export / Import / Backup / Restore
       document.getElementById('btn-export-menu').addEventListener('click', () => openModal('modal-export'));
 
       function downloadFile(filename, content, type) {
@@ -3621,7 +2675,7 @@
       }
 
       function monthsToCSV(months) {
-        const header = ['Month','Date','Day','1st Trade','2nd Trade','3rd Trade','4th Trade','Gross P&L','Trades','Brokerage','Taxes','Net P&L','After Disc. Break','Discipline Break Reason','Rules Followed','Discipline Followed','Remark'];
+        const header = ['Month','Date','Day','1st Trade','2nd Trade','3rd Trade','4th Trade','Gross P&L','Trades','Brokerage','Taxes','Net P&L','P&L after RULE break','Discipline Break Reason','Rules Followed','Discipline Followed','Remark'];
         const lines = [header.join(',')];
         for (const m of months) {
           for (const d of m.days) {
@@ -3634,35 +2688,6 @@
         return lines.join('\n');
       }
 
-      function parseCSVRows(text) {
-        const rows = [];
-        let row = [], cur = '', inQuotes = false;
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          if (inQuotes) {
-            if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
-            else if (ch === '"') inQuotes = false;
-            else cur += ch;
-          } else {
-            if (ch === '"') inQuotes = true;
-            else if (ch === ',') { row.push(cur); cur = ''; }
-            else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
-            else if (ch !== '\r') cur += ch;
-          }
-        }
-        if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
-        return rows;
-      }
-
-      function normalizeDateToIso(str) {
-        const s = (str || '').trim();
-        let m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-        if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-        m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (m) return s;
-        return null;
-      }
-
       document.getElementById('btn-csv-month').addEventListener('click', () => {
         const m = getActiveMonth();
         downloadFile(`trading-journal-${m.id}.csv`, monthsToCSV([m]), 'text/csv');
@@ -3672,73 +2697,6 @@
         downloadFile('trading-journal-all-months.csv', monthsToCSV(state.months), 'text/csv');
         showToast('Exported all months CSV');
       });
-      document.getElementById('input-csv-import').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const rows = parseCSVRows(String(reader.result || ''));
-            if (rows.length < 2) throw new Error('Empty CSV');
-            const headers = rows[0].map(h => h.trim().toLowerCase());
-            const idxOf = (name) => headers.findIndex(h => h.includes(name));
-            const iDate = idxOf('date');
-            if (iDate < 0) throw new Error('Missing Date column');
-            const iT1 = idxOf('1st trade');
-            const iT2 = idxOf('2nd trade');
-            const iT3 = idxOf('3rd trade');
-            const iT4 = idxOf('4th trade');
-            const iTrades = idxOf('trades');
-            const iBrok = idxOf('brokerage');
-            const iTaxes = idxOf('taxes');
-            const iAfter = headers.findIndex(h => h.includes('after disc') || h.includes('after rule break'));
-            const iReason = headers.findIndex(h => h.includes('discipline break reason') || h.includes('rule break reason'));
-            const iRules = idxOf('rules followed');
-            const iDisc = idxOf('discipline followed');
-            const iRemark = idxOf('remark');
-
-            let importedCount = 0;
-            for (let r = 1; r < rows.length; r++) {
-              const cols = rows[r];
-              if (!cols || cols.length < 2) continue;
-              const iso = normalizeDateToIso(cols[iDate]);
-              if (!iso) continue;
-              const year = parseInt(iso.slice(0, 4), 10);
-              const mIdx = parseInt(iso.slice(5, 7), 10) - 1;
-              const mId = `${year}-${String(mIdx + 1).padStart(2, '0')}`;
-              let month = state.months.find(x => x.id === mId);
-              if (!month) {
-                month = { id: mId, label: `${MONTH_NAMES[mIdx]} ${year}`, year, monthIndex: mIdx, capitalOverride: '', cashFlows: [], days: createMonthDays(year, mIdx) };
-                state.months.push(month);
-              }
-              const day = month.days.find(d => d.date === iso);
-              if (!day) continue;
-              if (iT1 >= 0) day.t1 = (cols[iT1] ?? '').trim();
-              if (iT2 >= 0) day.t2 = (cols[iT2] ?? '').trim();
-              if (iT3 >= 0) day.t3 = (cols[iT3] ?? '').trim();
-              if (iT4 >= 0) day.t4 = (cols[iT4] ?? '').trim();
-              if (iTrades >= 0 && cols[iTrades] !== '') day.tradesOverride = cols[iTrades].trim();
-              if (iBrok >= 0 && cols[iBrok] !== '') day.brokerageOverride = cols[iBrok].trim();
-              if (iTaxes >= 0) day.taxes = (cols[iTaxes] ?? '').trim();
-              if (iAfter >= 0) day.afterRuleBreak = (cols[iAfter] ?? '').trim();
-              if (iReason >= 0) day.ruleBreakReason = (cols[iReason] ?? '').trim();
-              if (iRules >= 0) day.rulesFollowed = (cols[iRules] ?? '').trim();
-              if (iDisc >= 0) day.disciplineFollowed = (cols[iDisc] ?? '').trim();
-              if (iRemark >= 0) day.remark = (cols[iRemark] ?? '').trim();
-              importedCount++;
-            }
-            saveState();
-            renderAll();
-            closeModal('modal-export');
-            showToast(`Imported ${importedCount} day(s) from CSV`);
-          } catch (err) {
-            showToast('Could not import CSV — use exported format');
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
       document.getElementById('btn-json-export').addEventListener('click', downloadJsonBackup);
       document.getElementById('input-json-import').addEventListener('change', (e) => {
         const file = e.target.files[0];
@@ -3779,7 +2737,6 @@
         showToast('Journal reset to empty template');
       });
 
-      // PWA: Generate crisp PNG App Icons (192x192 / 512x512) via Canvas
       function generateAppIconPng(size) {
         const canvas = document.createElement('canvas');
         canvas.width = size;
@@ -3970,21 +2927,8 @@ self.addEventListener('fetch', (event) => {
         });
       }
 
-      // Single startup execution
-      if (window.Chart && prefersReducedMotion()) {
-        Chart.defaults.animation = false;
-      } else if (window.Chart) {
-        Chart.defaults.animation.duration = 480;
-        Chart.defaults.animation.easing = 'easeOutQuart';
-      }
       initPWA();
       renderAll();
-
-      // Prompt for user's name on first launch
-      if (!state.meta?.onboardingDone) {
-        openModal('modal-welcome');
-        setTimeout(() => document.getElementById('welcome-name-input')?.focus(), 150);
-      }
     })();
   </script>
 </body>
